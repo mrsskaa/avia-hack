@@ -1,92 +1,104 @@
 import { Link } from 'react-router-dom'
-import { Icon, type IconName } from '@/components/Icon/Icon'
-import { Logo } from '@/components/Logo/Logo'
-import { DEMO } from '@/data/demo'
-import type { AppView } from './filters'
-import styles from './App.module.css'
+import { Icon } from '@/components/Icon'
+import type { IconName } from '@/components/Icon'
+import { useApp } from './appContext'
+import type { DemoState, LoadState, View } from './appContext'
 
-const TABS: { id: AppView; label: string; icon: IconName }[] = [
-  { id: 'map', label: 'Оперативная карта', icon: 'map' },
-  { id: 'table', label: 'Поставки', icon: 'table' },
-  { id: 'scenarios', label: 'Сценарии', icon: 'scenario' },
+const TABS: [View, IconName, string][] = [
+  ['map', 'map', 'Оперативная карта'],
+  ['table', 'table', 'Поставки'],
+  ['scn', 'flask', 'Сценарии'],
 ]
 
-const DATES = [
-  { value: '2026-07-22', label: '22.07.2026' },
-  { value: '2026-08-05', label: '05.08.2026' },
-  { value: '2026-08-19', label: '19.08.2026' },
-]
-
-interface AppTopBarProps {
-  view: AppView
-  onView: (v: AppView) => void
-  analysisDate: string
-  onDate: (d: string) => void
-  savedCount: number
+const PILL: Record<LoadState, [string, string]> = {
+  ok: ['', 'Прогноз на 05.08 · 06:00'],
+  stale: ['stale', 'Дата изменена — нужен пересчёт'],
+  calc: ['run', 'Выполняется расчёт…'],
+  loading: ['run', 'Загрузка данных…'],
+  srcerr: ['stale', 'Гидроданные недоступны'],
 }
 
-export function AppTopBar({
-  view,
-  onView,
-  analysisDate,
-  onDate,
-  savedCount,
-}: AppTopBarProps) {
-  return (
-    <header className={styles.topbar}>
-      <Link
-        to="/"
-        viewTransition
-        className={styles.topLogo}
-        aria-label="Northay — на лендинг"
-      >
-        <Logo height={22} />
-      </Link>
+const STATES: [DemoState, string][] = [
+  ['loading', 'Загрузка данных'],
+  ['calc', 'Выполняется расчёт'],
+  ['srcerr', 'Источник гидроданных недоступен'],
+  ['nodata', 'Поставка без данных (NH-025)'],
+  ['noalt', 'Нет выполнимой альтернативы (NH-021)'],
+  ['ok', 'Вернуть демо-результат'],
+]
 
-      <nav className={styles.tabs} aria-label="Разделы приложения">
-        {TABS.map((t) => (
+interface Props {
+  menuOpen: boolean
+  onMenu: (open: boolean) => void
+}
+
+export function AppTopBar({ menuOpen, onMenu }: Props) {
+  const { view, setView, saved, st, demoState } = useApp()
+  const [pillClass, pillText] = PILL[st]
+
+  return (
+    <header className="top">
+      <Link className="back" to="/" aria-label="На лендинг">
+        <Icon name="left" />
+      </Link>
+      <Link className="wm" to="/" aria-label="Northway — на лендинг">
+        <span className="n">North</span>
+        <span className="w">way</span>
+      </Link>
+      <div className="tabs" role="tablist" aria-label="Разделы">
+        {TABS.map(([key, icon, label]) => (
           <button
-            key={t.id}
-            type="button"
-            className={`${styles.tab} ${view === t.id ? styles.tabActive : ''}`}
-            aria-current={view === t.id ? 'page' : undefined}
-            onClick={() => onView(t.id)}
+            key={key}
+            role="tab"
+            aria-selected={view === key}
+            onClick={() => setView(key)}
           >
-            <Icon name={t.icon} size={18} />
-            <span>{t.label}</span>
-            {t.id === 'scenarios' && savedCount > 0 && (
-              <span className={styles.tabCount}>{savedCount}</span>
+            <Icon name={icon} />
+            <span className="tl2">{label}</span>
+            {key === 'scn' && (
+              <span className="cnt" hidden={!saved.length}>
+                {saved.length}
+              </span>
             )}
           </button>
         ))}
-      </nav>
-
-      <div className={styles.context}>
-        <label className={styles.ctxField}>
-          <span>Территория</span>
-          <select defaultValue="yana" aria-describedby="demo-note">
-            <option value="yana">{DEMO.territory}</option>
-          </select>
-        </label>
-        <label className={styles.ctxField}>
-          <span>Сезон</span>
-          <select defaultValue="nav2026">
-            <option value="nav2026">{DEMO.season}</option>
-          </select>
-        </label>
-        <label className={styles.ctxField}>
-          <span>Дата анализа</span>
-          <select value={analysisDate} onChange={(e) => onDate(e.target.value)}>
-            {DATES.map((d) => (
-              <option key={d.value} value={d.value}>
-                {d.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span id="demo-note" className="demo-tag">
-          Демо · синтетика
+      </div>
+      <div className="ctx-chips">
+        <button className="chip opt">
+          <Icon name="pin" />
+          Бассейн Яны <small>Якутия</small>
+        </button>
+        <button className="chip opt">
+          <Icon name="ship" />
+          Навигация 2026
+        </button>
+        <span className={`statepill ${pillClass}`}>
+          <i></i>
+          <span>{pillText}</span>
         </span>
+        <span className="demo-tag">демо</span>
+        <button
+          className="ibtn"
+          aria-label="Демонстрация состояний"
+          aria-expanded={menuOpen}
+          onClick={() => onMenu(!menuOpen)}
+        >
+          <Icon name="layers" />
+        </button>
+      </div>
+      <div className="menu" hidden={!menuOpen}>
+        <h5>Показать состояние</h5>
+        {STATES.map(([key, label]) => (
+          <button
+            key={key}
+            onClick={() => {
+              onMenu(false)
+              demoState(key)
+            }}
+          >
+            {label}
+          </button>
+        ))}
       </div>
     </header>
   )

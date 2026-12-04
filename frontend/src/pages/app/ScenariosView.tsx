@@ -1,248 +1,207 @@
-import { useState } from 'react'
-import { Icon } from '@/components/Icon/Icon'
-import { RouteMap } from '@/components/RouteMap/RouteMap'
-import type { SavedScenario } from '@/types/northay'
-import {
-  formatMln,
-  formatTons,
-  shipmentById,
-  variantById,
-  variantsFor,
-} from '@/utils/northay'
-import styles from './App.module.css'
+import { Icon } from '@/components/Icon'
+import { SH, VARS } from '@/data/northway'
+import { fmt, mln } from '@/lib/format'
+import { RouteMap } from '@/map/RouteMap'
+import type { PaintOptions } from '@/map/paint'
+import { useApp } from './appContext'
 
-interface ScenariosViewProps {
-  scenarios: SavedScenario[]
-  onRemove: (id: string) => void
-  onOpen: (shipmentId: string, variantId: string) => void
-  onGoMap: () => void
+const MINI: Omit<PaintOptions, 'sel' | 'list' | 'alt'> = {
+  badges: false,
+  winter: false,
+  compact: true,
+  fit: 'sel',
+  pad: { tl: [20, 20], br: [20, 20] },
 }
 
-export function ScenariosView({
-  scenarios,
-  onRemove,
-  onOpen,
-  onGoMap,
-}: ScenariosViewProps) {
-  const [activeId, setActiveId] = useState<string | null>(null)
-  const active =
-    scenarios.find((s) => s.id === activeId) ?? scenarios[0] ?? null
+export function ScenariosView() {
+  const {
+    saved,
+    scnActive,
+    setScnActive,
+    select,
+    chooseVariant,
+    removeScenario,
+  } = useApp()
 
-  if (!active) {
+  if (!saved.length) {
     return (
-      <section className={styles.scenarioEmpty}>
-        <span className={styles.emptyIcon}>
-          <Icon name="scenario" size={28} />
-        </span>
-        <h1 className={styles.viewTitle}>Сохранённых сценариев пока нет</h1>
-        <p>
-          Откройте проблемную поставку на карте, выберите вариант корректировки
-          и нажмите «Сохранить сценарий». Здесь появится сравнение с исходным
-          планом.
-        </p>
-        <button type="button" className="btn btn-primary" onClick={onGoMap}>
-          Разобрать поставку NH-014
-        </button>
-      </section>
+      <div className="page">
+        <div
+          style={{ maxWidth: 520, margin: '12vh auto 0', textAlign: 'center' }}
+        >
+          <div
+            className="overlay-c"
+            style={{
+              position: 'static',
+              transform: 'none',
+              width: 'auto',
+              padding: 0,
+            }}
+          >
+            <div className="si2" style={{ margin: '0 auto' }}>
+              <Icon name="flask" />
+            </div>
+            <h3>Сохранённых сценариев пока нет</h3>
+            <p>
+              Откройте проблемную поставку, выберите вариант корректировки и
+              сохраните его. Здесь появится сравнение с исходным планом.
+            </p>
+            <button
+              className="btn btn-primary"
+              style={{ marginTop: 20 }}
+              onClick={() => select('NH-014', 'vars')}
+            >
+              Разобрать NH-014{' '}
+              <span className="arr">
+                <Icon name="right" />
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
     )
   }
 
-  const shipment = shipmentById(active.shipmentId)!
-  const variant = variantById(active.variantId)!
-  const base = variantsFor(shipment.id).find((v) => v.kind === 'base')!
-  const maxCost = Math.max(base.costMln, variant.costMln) * 1.1
-
-  const rows = [
-    {
-      label: 'Срок доставки',
-      a: base.delivery === 'Под угрозой' ? 'Под угрозой' : base.delivery,
-      b: variant.delivery,
-      changed: true,
-    },
-    {
-      label: 'Доставлено в навигацию',
-      a: `${formatTons(base.waterDelivered)} (прогноз)`,
-      b: formatTons(variant.waterDelivered),
-      changed: base.waterDelivered !== variant.waterDelivered,
-    },
-    {
-      label: 'Объём и загрузка',
-      a: base.volume,
-      b: variant.volume,
-      changed: base.volume !== variant.volume,
-    },
-    {
-      label: 'Доп. потребность в транспорте',
-      a: '—',
-      b: variant.resources,
-      changed: true,
-    },
-    {
-      label: 'Затронуто поставок',
-      a: '1',
-      b: String(1 + variant.affects.length),
-      changed: variant.affects.length > 0,
-    },
-    {
-      label: 'Оставшиеся риски',
-      a: base.constraints[0],
-      b: variant.constraints[0],
-      changed: true,
-    },
+  const cur = saved.find((x) => x.id === scnActive) ?? saved[0]
+  const s = SH.find((x) => x.id === cur.s)
+  const vs = s ? VARS[s.id] : undefined
+  const v = vs?.find((x) => x.id === cur.v)
+  if (!s || !vs || !v) return null
+  const b = vs[0]
+  const max = Math.max(b.c, v.c) * 1.12
+  const rows: [string, string, string][] = [
+    ['Срок доставки', b.d, v.d],
+    [
+      'Доставлено в навигацию',
+      fmt(b.water) + ' т (прогноз)',
+      fmt(v.water) + ' т',
+    ],
+    ['Объём и загрузка', b.vol, v.vol],
+    ['Доп. транспорт', '—', v.res],
+    ['Затронуто поставок', '1', v.aff ? '2' : '1'],
+    ['Оставшиеся риски', b.lim[0], v.lim[0]],
   ]
 
   return (
-    <section className={styles.scenarios} aria-labelledby="sc-title">
-      <aside className={styles.scList} aria-label="Сохранённые сценарии">
-        <h1 id="sc-title" className={styles.viewTitle}>
-          Сценарии
-        </h1>
-        <ul>
-          {scenarios.map((sc) => (
-            <li key={sc.id}>
-              <button
-                type="button"
-                className={`${styles.scItem} ${sc.id === active.id ? styles.scItemActive : ''}`}
-                aria-current={sc.id === active.id ? 'true' : undefined}
-                onClick={() => setActiveId(sc.id)}
-              >
-                <strong>{sc.name}</strong>
-                <span>Сохранён {sc.savedAt}</span>
-              </button>
-            </li>
+    <div className="page">
+      <div className="page-h">
+        <div>
+          <h1>Сценарии</h1>
+          <p>
+            Исходный план и выбранный вариант при одинаковых исходных условиях:
+            прогноз на 05.08.2026
+          </p>
+        </div>
+      </div>
+      <div className="sc-grid">
+        <div className="sc-list">
+          {saved.map((x) => (
+            <button
+              key={x.id}
+              className="sc-it"
+              aria-current={x.id === cur.id}
+              onClick={() => setScnActive(x.id)}
+            >
+              <b>{x.name}</b>
+              <span>Сохранён {x.at}</span>
+            </button>
           ))}
-        </ul>
-      </aside>
-
-      <div className={styles.scMain}>
-        <div className={styles.scHead}>
-          <div>
-            <span className={styles.savedTag}>
-              <Icon name="check" size={14} /> Сохранён {active.savedAt}
-            </span>
-            <h2 className={styles.scTitle}>{active.name}</h2>
-            <p className={styles.note}>
-              {shipment.cargo}, {formatTons(shipment.volume)} · одинаковые
-              исходные условия: прогноз на 05.08.2026 · демо-данные
+        </div>
+        <div className="sc-main">
+          <div className="sc-hero">
+            <div className="sc-col">
+              <h3>Исходный план</h3>
+              <div className="big bad tnum">{b.d}</div>
+              <div className="mm">
+                <RouteMap options={{ ...MINI, sel: s.id, list: [s] }} />
+              </div>
+            </div>
+            <div className="sc-arr">
+              <Icon name="right" />
+            </div>
+            <div className="sc-col good">
+              <h3>
+                Сценарий · {v.t}{' '}
+                <span className="demo-tag" style={{ marginLeft: 6 }}>
+                  модельный маршрут
+                </span>
+              </h3>
+              <div className="big tnum" style={{ color: 'var(--blue-ink)' }}>
+                {v.d}
+              </div>
+              <div className="mm">
+                <RouteMap
+                  options={{ ...MINI, sel: s.id, list: [s], alt: v.seg }}
+                />
+              </div>
+            </div>
+          </div>
+          <div className="barc">
+            <h4 style={{ fontSize: 15 }}>Стоимость, млн ₽ · одна шкала</h4>
+            <div className="br">
+              <span>Исходный план</span>
+              <div className="tk">
+                <i style={{ width: `${(b.c / max) * 100}%` }}></i>
+              </div>
+              <b className="tnum">{mln(b.c)}</b>
+            </div>
+            <div className="br">
+              <span>Сценарий</span>
+              <div className="tk">
+                <i className="s" style={{ width: `${(v.c / max) * 100}%` }}></i>
+              </div>
+              <b className="tnum">{mln(v.c)}</b>
+            </div>
+            <p className="note" style={{ marginTop: 12 }}>
+              В исходный план не включены затраты на вынужденный зимник или
+              авиацию при срыве — они не рассчитаны.
             </p>
           </div>
-          <div className={styles.scActions}>
+          <table className="cmp-t">
+            <thead>
+              <tr>
+                <th>Показатель</th>
+                <th>Исходный план</th>
+                <th>Сценарий</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(([label, a, c]) => (
+                <tr key={label}>
+                  <th>{label}</th>
+                  <td>{a}</td>
+                  <td className={a !== c ? 'ch' : ''}>{c}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {v.aff && (
+            <div className="var" style={{ cursor: 'default' }}>
+              <div className="aff" style={{ margin: 0 }}>
+                <Icon name="alert" />
+                Ухудшение для другой поставки: {v.aff}
+              </div>
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => onOpen(shipment.id, variant.id)}
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                chooseVariant(s.id, v.id)
+                select(s.id, 'vars')
+              }}
             >
               Открыть на карте
             </button>
             <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => onRemove(active.id)}
+              className="btn btn-outline btn-sm"
+              onClick={() => removeScenario(cur.id)}
             >
-              <Icon name="arrowLeft" size={16} /> Вернуться к исходному плану
+              <Icon name="left" /> Вернуться к исходному плану
             </button>
           </div>
         </div>
-
-        <div className={styles.scGrid}>
-          <div className={styles.scMaps}>
-            <figure>
-              <figcaption>Исходный план</figcaption>
-              <div className={styles.scMap}>
-                <RouteMap
-                  shipments={[shipment]}
-                  selectedId={shipment.id}
-                  ariaLabel="Исходный маршрут"
-                  viewBox="300 20 600 560"
-                />
-              </div>
-            </figure>
-            <figure>
-              <figcaption>
-                Сценарий{' '}
-                <span className={styles.modelTag}>модельный маршрут</span>
-              </figcaption>
-              <div className={styles.scMap}>
-                <RouteMap
-                  shipments={[shipment]}
-                  selectedId={shipment.id}
-                  variantSegments={variant.segments}
-                  ariaLabel={`Маршрут сценария: ${variant.title}`}
-                  viewBox="300 20 600 560"
-                />
-              </div>
-            </figure>
-          </div>
-
-          <div className={styles.scCost}>
-            <p className={styles.blockTitle}>Стоимость, млн ₽ (одна шкала)</p>
-            {[
-              { label: 'Исходный план', v: base.costMln, cls: styles.barBase },
-              {
-                label: 'Сценарий',
-                v: variant.costMln,
-                cls: styles.barScenario,
-              },
-            ].map((b) => (
-              <div key={b.label} className={styles.barRow}>
-                <span>{b.label}</span>
-                <div className={styles.barTrack}>
-                  <span
-                    className={b.cls}
-                    style={{ width: `${(b.v / maxCost) * 100}%` }}
-                  />
-                </div>
-                <strong>{formatMln(b.v)}</strong>
-              </div>
-            ))}
-            <p className={styles.note}>
-              В исходный план не включены затраты на вынужденный зимник или
-              авиацию в случае срыва: они не рассчитаны.
-            </p>
-          </div>
-        </div>
-
-        <table className={styles.compare}>
-          <thead>
-            <tr>
-              <th scope="col">Показатель</th>
-              <th scope="col">Исходный план</th>
-              <th scope="col">Сценарий</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.label}>
-                <th scope="row">{r.label}</th>
-                <td>{r.a}</td>
-                <td className={r.changed ? styles.changed : ''}>
-                  {r.b}
-                  {r.changed && (
-                    <span className="visually-hidden"> (изменено)</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        {variant.affects.length > 0 && (
-          <div className={styles.affectsBox}>
-            <Icon name="alert" size={18} />
-            <div>
-              <p className={styles.reasonTitle}>
-                Ухудшения для других поставок
-              </p>
-              {variant.affects.map((a) => (
-                <p key={a.shipmentId}>
-                  {a.shipmentId} ({shipmentById(a.shipmentId)?.cargo}):{' '}
-                  {a.change}
-                </p>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
-    </section>
+    </div>
   )
 }
