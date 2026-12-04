@@ -343,7 +343,9 @@ $('bestBtn').onclick = () => {
   for (let d = +$('dep').min; d <= +$('dep').max; d++) { const w = simulate({...v, dep: d}).worst; if (w === 'ok' || w === 'warn') good.push([d, w]); }
   if (!good.length) { $('best').innerHTML = '<b>При этих скорости и осадке подходящего дня выхода нет.</b> Уменьшите осадку (недогруз) или выберите другой пункт отгрузки.'; return; }
   const okD = good.filter(g => g[1] === 'ok').map(g => g[0]);
-  $('best').innerHTML = `<b>Окно выхода (${START[v.start][0]}):</b> ${fmt(good[0][0])} — ${fmt(good.at(-1)[0])}` + (okD.length ? `; без риска — ${fmt(okD[0])} — ${fmt(okD.at(-1))}.` : '; дней без риска нет.') + ' Раньше — простой у Быкова Мыса до открытия моря, позже — на Яне уходит вода.';
+  const noWait = good.map(g => g[0]).find(d => { const s = simulate({...v, dep: d}); return s.tBykDep <= s.tByk + v.wait + .01; });
+  const early = noWait && noWait > good[0][0] ? ` Если выйти раньше ${fmt(noWait)}, судно будет стоять у Быкова Мыса до открытия моря (${fmt(W.sea[0])}).` : '';
+  $('best').innerHTML = `<b>Окно выхода (${START[v.start][0]}):</b> ${fmt(good[0][0])} — ${fmt(good.at(-1)[0])}` + (okD.length ? `; без риска — ${fmt(okD[0])} — ${fmt(okD.at(-1))}.` : '; дней без риска нет.') + early + (() => { const last = good.at(-1)[0]; if (last >= +$('dep').max) return ''; const n = simulate({...v, dep: last + 1}); const i = n.res.findIndex(x => x.s === 'bad' || x.s === 'off'); return i < 0 ? '' : ` Позже срыв на участке «${SEG[i].name}»: ${n.res[i].why}.`; })();
 };
 
 // Анимация рейса
