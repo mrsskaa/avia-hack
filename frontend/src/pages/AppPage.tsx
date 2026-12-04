@@ -25,7 +25,8 @@ import styles from './app/App.module.css'
 export function AppPage() {
   const [params, setParams] = useSearchParams()
   const view = (params.get('view') as AppView | null) ?? 'map'
-  const selectedId = params.get('shipment')
+  const selectedId =
+    params.get('shipment') ?? (params.has('view') ? null : 'NH-014')
   const selected = shipmentById(selectedId) ?? null
 
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS)

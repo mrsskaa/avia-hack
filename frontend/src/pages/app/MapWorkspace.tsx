@@ -197,7 +197,10 @@ export function MapWorkspace({
         </div>
 
         <div className={styles.mapLegend}>
-          <MapLegend />
+          <details>
+            <summary>Обозначения</summary>
+            <MapLegend />
+          </details>
         </div>
 
         <p className={styles.mapSource}>
