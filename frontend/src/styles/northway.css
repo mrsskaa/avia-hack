@@ -1659,9 +1659,11 @@ svg.i {
 }
 .pv-cta {
   position: absolute;
-  left: 50%;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
   bottom: clamp(24px, 4vw, 56px);
-  transform: translateX(-50%);
   z-index: 3;
 }
 
@@ -1926,18 +1928,21 @@ body.mode-app {
 }
 
 /* Карта во весь экран + плавающие панели */
-.osm-light {
-  filter: grayscale(0.85) brightness(1.06) contrast(0.9);
+.nw-land {
+  fill: #fbfbfc;
+  fill-opacity: 1;
+  stroke: #d5dce2;
+  stroke-width: 1;
 }
 .map-full {
   position: absolute;
   inset: 0;
-  background: #f3f4f5;
+  background: #e7edf1;
 }
 .lmap {
   position: absolute;
   inset: 0;
-  background: #f3f4f5 !important;
+  background: #e7edf1 !important;
   z-index: 0;
 }
 .leaflet-container {

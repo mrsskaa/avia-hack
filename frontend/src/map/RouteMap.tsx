@@ -35,6 +35,8 @@ export function RouteMap({
     if (!elRef.current) return
     const handle = createMap(elRef.current, interactive)
     handleRef.current = handle
+    // новая карта ещё не знает своих границ, поэтому первая отрисовка должна подогнать вид
+    lastFit.current = null
     onMap?.(handle.map)
     // размер контейнера может поменяться после первой отрисовки (шрифты, раскладка)
     const observer = new ResizeObserver(() => {

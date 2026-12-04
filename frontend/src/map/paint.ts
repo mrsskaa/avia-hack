@@ -11,6 +11,7 @@ import {
   ST,
 } from '@/data/northway'
 import type { NodeId, SegKey, Shipment, Tone } from '@/data/northway'
+import land from './land.json'
 
 export interface PaintOptions {
   sel?: string | null
@@ -42,14 +43,61 @@ const TONE_COLOR: Record<Tone, string> = {
   done: '#97A1B0',
   none: '#97A1B0',
 }
-const ATTRIBUTION_OSM =
+const NE =
+  '<a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a>'
+const OSM =
   '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
-const ATTRIBUTION_CARTO = `${ATTRIBUTION_OSM} © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>`
+
+/**
+ * Готовые карты без API-ключей, по порядку. Если источник не отдал ни одного тайла,
+ * а ошибок набралось несколько, переключаемся на следующий.
+ */
+const TILE_SOURCES: { url: string; options: L.TileLayerOptions }[] = [
+  {
+    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+    options: { subdomains: 'abcd', attribution: `${OSM} © CARTO` },
+  },
+  {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    options: { attribution: 'Карта © Esri, HERE, Garmin, OpenStreetMap' },
+  },
+  {
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    options: { attribution: OSM },
+  },
+]
+const SWITCH_AFTER_ERRORS = 4
+
+/** Контуры суши (Natural Earth 1:50m), встроены в бандл: видны, даже если ни один тайл-сервер не ответил. */
+const LAND = land as [number, number][][][]
+
+function addTiles(map: L.Map, index = 0): void {
+  const source = TILE_SOURCES[index]
+  if (!source) return
+  let loaded = 0
+  let errors = 0
+  const layer = L.tileLayer(source.url, {
+    ...source.options,
+    maxZoom: 18,
+    className: 'nw-tiles',
+  })
+    .on('tileload', () => {
+      loaded += 1
+    })
+    .on('tileerror', () => {
+      errors += 1
+      if (loaded === 0 && errors === SWITCH_AFTER_ERRORS) {
+        map.removeLayer(layer)
+        addTiles(map, index + 1)
+      }
+    })
+    .addTo(map)
+}
 
 const reducedMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Создаёт карту: светлая подложка CARTO, при ошибках загрузки — OpenStreetMap. */
+/** Создаёт карту: светлая карта без ключей, под ней — встроенный контур суши. */
 export function createMap(el: HTMLElement, interactive: boolean): MapHandle {
   const map = L.map(el, {
     zoomControl: false,
@@ -62,29 +110,26 @@ export function createMap(el: HTMLElement, interactive: boolean): MapHandle {
     keyboard: interactive,
     zoomSnap: 0.25,
     minZoom: 3,
-    maxZoom: 10,
+    // вся Россия; встроенная подложка обрезана по этой рамке
+    maxBounds: [
+      [35, 15],
+      [84, 200],
+    ],
+    maxBoundsViscosity: 1,
+    maxZoom: 13,
   })
   map.attributionControl.setPrefix(false)
   if (!interactive) el.classList.add('nolink')
-  map.getPane('tilePane')!.style.zIndex = '260'
 
-  let errors = 0
-  const carto: L.TileLayer = L.tileLayer(
-    'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-    { subdomains: 'abcd', maxZoom: 12, attribution: ATTRIBUTION_CARTO },
-  )
-    .on('tileerror', () => {
-      errors += 1
-      if (errors === 3) {
-        map.removeLayer(carto)
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 12,
-          className: 'osm-light',
-          attribution: ATTRIBUTION_OSM,
-        }).addTo(map)
-      }
-    })
-    .addTo(map)
+  map.createPane('basemap').style.zIndex = '150'
+  L.polygon(LAND, {
+    pane: 'basemap',
+    className: 'nw-land',
+    interactive: false,
+    smoothFactor: 0.6,
+    attribution: NE,
+  }).addTo(map)
+  addTiles(map)
 
   return { map, group: L.layerGroup().addTo(map) }
 }
