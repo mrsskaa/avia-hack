@@ -49,29 +49,66 @@ html,body{margin:0;height:100%;font:14px/1.45 Inter,system-ui,-apple-system,Sego
 <div><span class="dot" style="background:#0e4d64"></span>Главный узел · <span class="dot" style="background:#fff;border-color:#333"></span>порт</div>
 </div>
 <ul class="pts" id="pts"></ul>
-<p class="note">Подложка — спутниковые снимки Esri World Imagery. Точки портов — по координатам населённых пунктов; линии маршрута проведены по опорным точкам и схематичны, это не фарватер. Зона бара Яны — по координатам из приказа Минтранса № 302.</p>
+<p class="note">Подложка — спутниковые снимки Esri World Imagery. Точки портов — по координатам населённых пунктов; <span id="src">Загрузка рек…</span> Это русло реки, а не фарватер; морской переход и Быковская протока показаны схематично. Зона бара Яны — по координатам из приказа Минтранса № 302.</p>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const map = L.map('map', {zoomControl: true, worldCopyJump: false, attributionControl: true});
+const map = L.map('map', {zoomControl: false, worldCopyJump: false, attributionControl: true});
 const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 18, attribution: 'Снимки: Esri, Maxar, Earthstar Geographics'}).addTo(map);
 const ref = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {maxZoom: 18, opacity: .75}).addTo(map);
 const topo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {maxZoom: 18, attribution: 'Esri'});
 
 const C = {blue: '#4aa8ff', amber: '#f2a227', red: '#e0442c', rail: '#ffffff'};
-const seg = (pts, color, w, tip) => L.polyline(pts, {color, weight: w, opacity: .95, lineCap: 'round', lineJoin: 'round'}).bindTooltip(tip, {sticky: true}).addTo(map);
-
-// Лена: верхний участок (задержки копятся)
-seg([[56.79,105.76],[57.25,106.85],[57.78,108.11],[58.15,108.75],[58.6,109.9],[59.05,111.3],[59.45,112.56]], C.amber, 5, 'Верхняя Лена: Усть-Кут — Витим, глубина ≈220 см, в маловодье ограничения по осадке');
-seg([[59.45,112.56],[59.63,112.74],[60.1,113.9],[60.72,114.93],[60.55,116.2],[60.45,118.3],[60.37,120.43],[60.75,122.6],[61.05,124.9],[61.12,126.83],[61.25,127.9],[61.48,129.15],[62.03,129.73]], C.amber, 5, 'Средняя Лена: Витим — Якутск, самый проблемный участок для судоходства');
-// Лена: нижний участок
-seg([[62.03,129.73],[62.35,129.95],[62.9,129.8],[63.45,129.55],[63.92,127.47],[64.6,126.2],[65.3,124.9],[66.0,123.9],[66.77,123.37],[67.6,123.6],[68.5,124.3],[69.3,124.6],[69.92,125.15],[70.4,126.6],[70.68,127.37],[71.03,127.7],[71.5,128.3],[71.96,129.11]], C.blue, 5, 'Нижняя Лена: Якутск — Быков Мыс, глубина до 290 см');
-// Морской переход и Яна
-seg([[71.96,129.11],[71.95,130.4],[71.85,132.0],[71.8,133.8],[71.7,135.3],[71.6,136.6]], C.amber, 4, 'Морской переход: ожидание ледового разрешения у Быкова Мыса');
-seg([[71.6,136.6],[71.43,136.07],[71.15,135.75],[70.75,135.5],[70.35,135.45],[70.01,135.6]], C.red, 6, 'Яна: судовой ход 95–170 см, к августу вода уходит');
-// Алдан к Хандыге
-seg([[63.45,129.55],[63.2,130.6],[62.9,132.2],[62.75,134.2],[62.65,135.57]], C.blue, 3, 'Алдан: глубина 100–180 см, уголь Джебарики-Хая');
+const seg = (pts, color, w, tip, dash) => L.polyline(pts, {color, weight: w, opacity: .95, lineCap: 'round', lineJoin: 'round', dashArray: dash || null}).bindTooltip(tip, {sticky: true}).addTo(map);
+const T = {
+  up: 'Верхняя и средняя Лена: Усть-Кут — Якутск. Глубина ≈220 см до Витима; Витим — Якутск — самый проблемный участок',
+  low: 'Нижняя Лена: Якутск — дельта, глубина до 290 см',
+  delta: 'Быковская протока к Быкову Мысу (схематично)',
+  sea: 'Морской переход к Яне: ожидание ледового разрешения у Быкова Мыса (схематично)',
+  yana: 'Яна: судовой ход 95–170 см, к августу вода уходит',
+  yanaUp: 'Верхняя Яна: посёлки зависят от того же окна',
+  aldan: 'Алдан: глубина 100–180 см, уголь Джебарики-Хая'
+};
+const deltaLeg = [[72.29,126.69],[72.30,127.2],[72.20,128.0],[72.05,128.7],[71.96,129.11]];
+const seaLeg = [[71.96,129.11],[72.02,130.3],[71.98,131.8],[71.85,133.4],[71.70,134.9],[71.57,136.4],[71.52,136.52]];
+function drawSchematic() {
+  seg([[56.79,105.76],[57.78,108.11],[58.6,109.9],[59.45,112.56],[60.72,114.93],[60.37,120.43],[61.12,126.83],[61.48,129.15],[62.03,129.73]], C.amber, 5, T.up);
+  seg([[62.03,129.73],[63.45,129.55],[63.92,127.47],[65.3,124.9],[66.77,123.37],[68.5,124.3],[69.92,125.15],[70.68,127.37],[71.5,128.3],[71.96,129.11]], C.blue, 5, T.low);
+  seg([[71.52,136.52],[71.43,136.07],[70.75,135.5],[70.01,135.6]], C.red, 6, T.yana);
+  seg([[63.45,129.55],[62.9,132.2],[62.65,135.57]], C.blue, 3, T.aldan);
+}
+const NE = 'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_10m_rivers_lake_centerlines.geojson';
+const dd = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const parts = (g, name) => g.features.filter(f => f.properties.name === name).flatMap(f => f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates).map(p => p.slice());
+function path(ps, start, end) {
+  const rem = ps.slice(); const i = rem.findIndex(p => dd(p[0], start) < .05 || dd(p.at(-1), start) < .05); if (i < 0) return null;
+  let cur = rem.splice(i, 1)[0]; if (dd(cur[0], start) > dd(cur.at(-1), start)) cur.reverse(); let out = cur.slice();
+  while (dd(out.at(-1), end) > .05) { const e = out.at(-1); const c = []; rem.forEach((p, k) => { if (dd(p[0], e) < .02) c.push([k, p]); else if (dd(p.at(-1), e) < .02) c.push([k, p.slice().reverse()]); }); if (!c.length) break; c.sort((a, b) => dd(a[1].at(-1), end) - dd(b[1].at(-1), end)); rem.splice(c[0][0], 1); out = out.concat(c[0][1].slice(1)); }
+  return out.map(c => [c[1], c[0]]);
+}
+const near = (arr, ll) => arr.reduce((m, c, i) => dd(c, ll) < dd(arr[m], ll) ? i : m, 0);
+async function drawRivers() {
+  try {
+    const g = await (await fetch(NE)).json();
+    const lena = path(parts(g, 'Lena'), [107.98, 54], [126.69, 72.29]);
+    const yana = path(parts(g, 'Yana'), [134.41, 68.77], [136.52, 71.52]);
+    const aldanRaw = parts(g, 'Aldan')[0].map(c => [c[1], c[0]]);
+    if (!lena || !yana) throw new Error('geometry');
+    const iUK = near(lena, [56.79, 105.76]), iYk = near(lena, [62.03, 129.73]);
+    seg(lena.slice(iUK, iYk + 1), C.amber, 5, T.up);
+    seg(lena.slice(iYk), C.blue, 5, T.low);
+    const iUKg = near(yana, [70.01, 135.60]);
+    seg(yana.slice(0, iUKg + 1), C.red, 3, T.yanaUp);
+    seg(yana.slice(iUKg), C.red, 6, T.yana);
+    const iH = near(aldanRaw, [62.65, 135.57]);
+    seg(aldanRaw.slice(iH), C.blue, 3, T.aldan);
+    document.getElementById('src').textContent = 'Реки — по геометрии Natural Earth (1:10 млн).';
+  } catch (e) { drawSchematic(); document.getElementById('src').textContent = 'Данные о реках не загрузились — показана схема.'; }
+  seg(deltaLeg, C.blue, 4, T.delta, '6 6');
+  seg(seaLeg, C.amber, 4, T.sea, '8 6');
+}
+drawRivers();
 
 // Зона бара Яны — координаты из приказа Минтранса № 302
 const dms = (d, m, s) => d + m / 60 + s / 3600;
@@ -106,8 +143,8 @@ const P = [
 ];
 const ul = document.getElementById('pts');
 P.forEach((p, i) => {
-  const m = L.circleMarker(p.ll, {radius: p.hub ? 9 : 6, color: '#fff', weight: 2, fillColor: p.hub ? '#0e4d64' : '#ffffff', fillOpacity: 1}).addTo(map);
-  m.bindPopup(`${R[p.r]}<h3>${p.n}</h3><div style="color:#4b5f68;margin-bottom:4px">${p.s}</div>${p.t}`);
+  const m = L.circleMarker(p.ll, {pane: 'markerPane', radius: p.hub ? 9 : 6, color: '#fff', weight: 2, fillColor: p.hub ? '#0e4d64' : '#ffffff', fillOpacity: 1}).addTo(map);
+  m.bindPopup(`${R[p.r]}<h3>${p.n}</h3><div style="color:#4b5f68;margin-bottom:4px">${p.s}</div>${p.t}`, {autoPanPaddingTopLeft: [window.innerWidth > 600 ? 400 : 20, 60], maxWidth: 300});
   m.bindTooltip(p.n, {permanent: true, direction: 'right', offset: [10, 0], className: 'lbl' + (p.hub ? '' : ' small')});
   const li = document.createElement('li');
   li.innerHTML = `<b>${i + 1}</b><span>${p.n}<small>${p.s}</small></span>`;
@@ -115,6 +152,7 @@ P.forEach((p, i) => {
   ul.appendChild(li);
 });
 L.marker([71.62,136.9], {opacity: 0}).bindTooltip('Бар Яны', {permanent: true, direction: 'right', className: 'lbl'}).addTo(map);
+L.control.zoom({position: 'bottomright'}).addTo(map);
 L.control.scale({metric: true, imperial: false, position: 'bottomright'}).addTo(map);
 
 const all = L.latLngBounds([[56.3,103.0],[72.3,137.5]]);
