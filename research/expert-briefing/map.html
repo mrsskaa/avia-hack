@@ -148,7 +148,7 @@ P.forEach((p, i) => {
   m.bindTooltip(p.n, {permanent: true, direction: 'right', offset: [10, 0], className: 'lbl' + (p.hub ? '' : ' small')});
   const li = document.createElement('li');
   li.innerHTML = `<b>${i + 1}</b><span>${p.n}<small>${p.s}</small></span>`;
-  li.onclick = () => { map.flyTo(p.ll, 7, {duration: 1}); m.openPopup(); };
+  li.onclick = () => { map.closePopup(); map.once('moveend', () => m.openPopup()); map.flyTo(p.ll, 7, {duration: 1}); };
   ul.appendChild(li);
 });
 L.marker([71.62,136.9], {opacity: 0}).bindTooltip('Бар Яны', {permanent: true, direction: 'right', className: 'lbl'}).addTo(map);
