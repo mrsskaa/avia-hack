@@ -1,0 +1,11 @@
+.header {
+  padding-block: 1.25rem;
+  border-bottom: 1px solid #dce1e8;
+  background: #fff;
+}
+.brand {
+  color: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
