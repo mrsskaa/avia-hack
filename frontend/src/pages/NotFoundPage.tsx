@@ -1,35 +1,55 @@
 import { Link } from 'react-router-dom'
-import { Icon } from '@/components/Icon/Icon'
-import { Logo } from '@/components/Logo/Logo'
-import styles from './NotFoundPage.module.css'
+import { Icon } from '@/components/Icon'
+import { Wordmark } from '@/components/Wordmark'
 
 export function NotFoundPage() {
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <Link to="/" aria-label="Northay — на главную">
-          <Logo height={24} />
-        </Link>
-      </header>
-      <main className={styles.card}>
-        <p className={styles.code}>
-          <Icon name="ship" size={56} className={styles.icon} />
-          404
-        </p>
-        <h1 className={styles.title}>Ой… Мы не можем найти эту страницу</h1>
-        <p className={styles.text}>
-          Похоже, маршрут сюда не проложен. Вернитесь на главную или откройте
-          рабочую карту.
-        </p>
-        <div className={styles.actions}>
-          <Link to="/" className="btn btn-primary btn-lg">
-            На главную
-          </Link>
-          <Link to="/app" className="btn btn-secondary btn-lg">
-            Открыть Northay
-          </Link>
+    <main
+      style={{
+        display: 'grid',
+        placeItems: 'center',
+        minHeight: '100vh',
+        padding: 24,
+      }}
+    >
+      <div style={{ maxWidth: 520, textAlign: 'center' }}>
+        <Wordmark href="/" />
+        <div
+          className="overlay-c"
+          style={{
+            position: 'static',
+            transform: 'none',
+            width: 'auto',
+            padding: 0,
+            marginTop: 32,
+          }}
+        >
+          <div className="si2" style={{ margin: '0 auto' }}>
+            <Icon name="map" />
+          </div>
+          <h3>Такой страницы нет</h3>
+          <p>
+            Возможно, ссылка устарела. Вернитесь на главную или откройте рабочее
+            место.
+          </p>
+          <div
+            style={{
+              display: 'flex',
+              gap: 10,
+              justifyContent: 'center',
+              marginTop: 20,
+              flexWrap: 'wrap',
+            }}
+          >
+            <Link className="btn btn-primary btn-sm" to="/">
+              На главную
+            </Link>
+            <Link className="btn btn-outline btn-sm" to="/app">
+              Открыть Northway
+            </Link>
+          </div>
         </div>
-      </main>
-    </div>
+      </div>
+    </main>
   )
 }

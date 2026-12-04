@@ -1,103 +1,117 @@
-import { useRef } from 'react'
-import { MapLegend } from '@/components/MapLegend/MapLegend'
-import { RouteMap } from '@/components/RouteMap/RouteMap'
-import { SHIPMENTS } from '@/data/demo'
-import { useActiveStep } from '@/hooks/useActiveStep'
-import { segmentById } from '@/utils/northay'
-import styles from './Landing.module.css'
-
-const STEPS = [
-  {
-    title: 'План и факт',
-    text: 'Northay собирает плановый маршрут поставки и последние отметки о движении груза.',
-    chip: 'Маршрут Якутск → Тикси → Нижнеянск → Батагай',
-  },
-  {
-    title: 'Условия маршрута',
-    text: 'Прогноз уровня воды, ледовой обстановки и окон прохода для лимитирующих участков.',
-    chip: 'Перекат: прогнозная глубина падает',
-  },
-  {
-    title: 'Проблемные поставки',
-    text: 'Если судно не успевает пройти участок до закрытия окна, поставка получает статус риска и объяснение причины.',
-    chip: 'NH-014: риск задержки',
-  },
-  {
-    title: 'Сравнение действий',
-    text: 'Для поставки предлагаются варианты: ранняя отправка, недогруз и лихтеровка, переход на зимник. У каждого видны срок, стоимость и ограничения.',
-    chip: 'Вариант: недогруз и лихтеровка',
-  },
-]
-
-const NH014 = SHIPMENTS.find((s) => s.id === 'NH-014')!
-const LIGHTER = ['lena', 'sea', 'yana1_lighter', 'yana2']
-
-function StoryMap({ step }: { step: number }) {
-  return (
-    <RouteMap
-      shipments={[NH014]}
-      selectedId="NH-014"
-      problemState={step === 0 ? 'none' : step === 1 ? 'conditions' : 'risk'}
-      variantSegments={step === 3 ? LIGHTER : null}
-      ariaLabel={`Схема демонстрационной поставки, шаг ${step + 1}: ${STEPS[step].title}`}
-      viewBox="300 20 600 600"
-    />
-  )
-}
+import { SeasonChart } from './SeasonChart'
 
 export function HowItWorks() {
-  const ref = useRef<HTMLDivElement>(null)
-  const active = useActiveStep(ref)
-
   return (
-    <section className={styles.how} id="how" aria-labelledby="how-title">
-      <div className="container">
-        <div className={`${styles.sectionHead} reveal`}>
-          <span className="eyebrow">Как работает</span>
-          <h2 id="how-title" className={styles.h2}>
-            От сигнала «отстаём» к конкретному решению
-          </h2>
-          <p className={styles.lead}>
-            Одна поставка, четыре состояния. Схема и данные демонстрационные.
-          </p>
+    <section className="sec" id="how" aria-labelledby="howTitle">
+      <div className="wrap">
+        <span className="eyebrow">Как работает</span>
+        <h2 className="sec-title" id="howTitle" data-rv>
+          Увидеть срыв за&nbsp;девять дней, а&nbsp;не&nbsp;в&nbsp;день прохода
+        </h2>
+        <p className="sec-lead" data-rv>
+          Пример одной поставки топлива: 3 200 т в Батагай. Синтетические данные
+          на основе ситуации навигации 2026 года на Яне.
+        </p>
+
+        <div className="season" id="season">
+          <div className="chartcard">
+            <h3>Глубина на перекате Нижнеянск — Усть-Куйга</h3>
+            <p className="sub">
+              Расчётная глубина судового хода, см · синтетический ряд · демо
+            </p>
+            <SeasonChart />
+            <div className="legend-row">
+              <span>
+                <i></i>Наблюдения
+              </span>
+              <span>
+                <i className="fc"></i>Прогноз
+              </span>
+              <span>
+                <i className="band"></i>Диапазон неопределённости
+              </span>
+              <span>
+                <i className="thr"></i>Осадка танкера в грузу, 290 см
+              </span>
+            </div>
+          </div>
+          <div className="season-steps">
+            <div className="sstep s1">
+              <span className="d tnum">05.08 · сигнал</span>
+              <h4>Northway: окно прохода закроется около 14.08</h4>
+              <p>
+                До закрытия 9 дней. Можно отправить танкер раньше, недогрузить
+                или перевалить груз на лихтеры.
+              </p>
+            </div>
+            <div className="sstep s2">
+              <span className="d tnum">22.08 · по плану</span>
+              <h4>Танкер подходит к перекату — уже поздно</h4>
+              <p>
+                Глубина ниже осадки на 15–20 см. Без корректировки поставка не
+                проходит.
+              </p>
+            </div>
+            <div className="sstep s3">
+              <span className="d">после навигации</span>
+              <h4>Остаются зимник или авиация</h4>
+              <p>Дорого, долго и с риском для запасов котельных.</p>
+            </div>
+          </div>
         </div>
 
-        <div className={styles.howGrid} ref={ref}>
-          <ol className={styles.howSteps}>
-            {STEPS.map((s, i) => (
-              <li
-                key={s.title}
-                data-step={i}
-                className={`${styles.howStep} ${active === i ? styles.howStepActive : ''}`}
-                aria-current={active === i ? 'step' : undefined}
+        <div className="steps" id="steps">
+          <div className="steps-line"></div>
+          <div className="step">
+            <span className="sn">01</span>
+            <h3>План и факт</h3>
+            <p>План поставок и последние отметки о движении груза.</p>
+            <div className="ui">
+              <span className="uc on">Бассейн Яны</span>
+              <span className="uc">8 поставок</span>
+              <span className="uc">навигация 2026</span>
+              <span className="uc">отметки: 05.08</span>
+            </div>
+          </div>
+          <div className="step">
+            <span className="sn">02</span>
+            <h3>Прогноз условий</h3>
+            <p>Глубина на перекатах, лёд и окна прохода для каждого судна.</p>
+            <div className="ui">
+              <svg
+                className="mini-spark"
+                viewBox="0 0 200 48"
+                aria-hidden="true"
               >
-                <span className={styles.howNum}>{i + 1}</span>
-                <div>
-                  <h3>{s.title}</h3>
-                  <p>{s.text}</p>
-                  <span className={styles.howChip}>{s.chip}</span>
-                </div>
-                {/* На мобильном у каждого шага своя схема */}
-                <div className={styles.howInlineMap}>
-                  <StoryMap step={i} />
-                </div>
-              </li>
-            ))}
-          </ol>
-
-          <div className={styles.howSticky}>
-            <div className={styles.howMapFrame}>
-              <StoryMap step={active} />
-              <div className={styles.howMapState} aria-live="polite">
-                <span>Шаг {active + 1} из 4</span>
-                <strong>{STEPS[active].title}</strong>
-              </div>
-              <div className={styles.howMapLegend}>
-                <MapLegend compact />
-              </div>
-              <span className={styles.howMapNote}>
-                Демо-поставка NH-014 · {segmentById('yana1')!.name}
-              </span>
+                <path
+                  d="M0 8 C 40 10, 70 16, 100 22 S 160 34, 200 44"
+                  fill="none"
+                  stroke="#00B4FB"
+                  strokeWidth="3"
+                />
+                <path d="M0 26 H200" stroke="#E0393F" strokeDasharray="4 4" />
+              </svg>
+              <span className="uc warn">окно до 14.08</span>
+            </div>
+          </div>
+          <div className="step">
+            <span className="sn">03</span>
+            <h3>Проблемные поставки</h3>
+            <p>Поставка получает статус и понятное объяснение причины.</p>
+            <div className="ui">
+              <span className="uc bad">NH-021 · задерживается</span>
+              <span className="uc warn">NH-014 · риск задержки</span>
+              <span className="uc ok">NH-007 · по плану</span>
+            </div>
+          </div>
+          <div className="step">
+            <span className="sn">04</span>
+            <h3>Сравнение действий</h3>
+            <p>Варианты с ценой, сроком и ограничениями. Решает человек.</p>
+            <div className="ui">
+              <span className="uc on">Ранняя отправка · 14.08</span>
+              <span className="uc">Лихтеровка · 24.08</span>
+              <span className="uc">Вода + зимник</span>
             </div>
           </div>
         </div>
