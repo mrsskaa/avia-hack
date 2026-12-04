@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Коридор Яны: карта</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--ink:#0b1c24;--soft:#4b5f68;--panel:rgba(255,255,255,.94);--amber:#f2a227;--red:#e0442c;--blue:#4aa8ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:14px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+#map{position:absolute;inset:0;background:#0d1b22}
+.panel{position:absolute;z-index:500;top:12px;left:12px;width:min(360px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:var(--panel);border-radius:12px;padding:14px 16px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.panel h1{font-size:18px;line-height:1.2;margin:0 0 6px}
+.panel p{margin:0 0 10px;color:var(--soft)}
+.legend div{display:flex;align-items:center;gap:8px;margin:4px 0}
+.sw{width:28px;height:0;border-top:4px solid;flex:none}
+.sw.dash{border-top-style:dashed;border-top-width:3px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;border:2px solid #fff}
+.pts{list-style:none;padding:0;margin:10px 0 0;border-top:1px solid #d5e2e7}
+.pts li{padding:7px 4px;border-bottom:1px solid #e6eef1;cursor:pointer;display:flex;gap:8px;align-items:baseline}
+.pts li:hover{background:#eef6f9}
+.pts b{min-width:1.6em;color:var(--soft);font-weight:600}
+.pts small{display:block;color:var(--soft)}
+.note{font-size:12px;color:var(--soft);margin-top:10px}
+.toggle{position:absolute;z-index:500;top:12px;right:12px;display:flex;gap:6px}
+.toggle button{font:inherit;padding:8px 12px;border-radius:8px;border:0;background:var(--panel);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.toggle button.on{background:#0e4d64;color:#fff}
+.lbl{background:transparent;border:0;box-shadow:none;color:#fff;font-weight:700;font-size:13px;text-shadow:0 0 3px #000,0 0 6px #000,0 0 2px #000;white-space:nowrap}
+.lbl.small{font-weight:600;font-size:12px}
+.leaflet-tooltip.lbl:before{display:none}
+.leaflet-popup-content{font-size:13px;line-height:1.45;margin:12px 14px}
+.leaflet-popup-content h3{margin:0 0 4px;font-size:15px}
+.risk{display:inline-block;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:700;color:#fff;margin-bottom:4px}
+@media(max-width:600px){.panel{top:auto;bottom:12px;max-height:42%}.toggle{top:12px}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="toggle"><button id="bSat" class="on">Спутник</button><button id="bLbl" class="on">Подписи</button><button id="bFit">Весь коридор</button></div>
+<div class="panel">
+<h1>Коридор Яны: от БАМа до Усть-Куйги</h1>
+<p>Срыв завоза проявляется в конце пути — на баре и на самой Яне. Нажмите на точку в списке или на карте, чтобы увидеть данные.</p>
+<div class="legend">
+<div><span class="sw" style="border-color:var(--blue)"></span>Лена: груз идёт штатно</div>
+<div><span class="sw" style="border-color:var(--amber)"></span>Участки, где копятся задержки</div>
+<div><span class="sw" style="border-color:var(--red)"></span>Бар и Яна: здесь срыв неизбежен</div>
+<div><span class="sw dash" style="border-color:#fff"></span>Железные дороги (БАМ, АЯМ)</div>
+<div><span class="dot" style="background:#0e4d64"></span>Главный узел · <span class="dot" style="background:#fff;border-color:#333"></span>порт</div>
+</div>
+<ul class="pts" id="pts"></ul>
+<p class="note">Подложка — спутниковые снимки Esri World Imagery. Точки портов — по координатам населённых пунктов; линии маршрута проведены по опорным точкам и схематичны, это не фарватер. Зона бара Яны — по координатам из приказа Минтранса № 302.</p>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const map = L.map('map', {zoomControl: true, worldCopyJump: false, attributionControl: true});
+const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 18, attribution: 'Снимки: Esri, Maxar, Earthstar Geographics'}).addTo(map);
+const ref = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {maxZoom: 18, opacity: .75}).addTo(map);
+const topo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {maxZoom: 18, attribution: 'Esri'});
+
+const C = {blue: '#4aa8ff', amber: '#f2a227', red: '#e0442c', rail: '#ffffff'};
+const seg = (pts, color, w, tip) => L.polyline(pts, {color, weight: w, opacity: .95, lineCap: 'round', lineJoin: 'round'}).bindTooltip(tip, {sticky: true}).addTo(map);
+
+// Лена: верхний участок (задержки копятся)
+seg([[56.79,105.76],[57.25,106.85],[57.78,108.11],[58.15,108.75],[58.6,109.9],[59.05,111.3],[59.45,112.56]], C.amber, 5, 'Верхняя Лена: Усть-Кут — Витим, глубина ≈220 см, в маловодье ограничения по осадке');
+seg([[59.45,112.56],[59.63,112.74],[60.1,113.9],[60.72,114.93],[60.55,116.2],[60.45,118.3],[60.37,120.43],[60.75,122.6],[61.05,124.9],[61.12,126.83],[61.25,127.9],[61.48,129.15],[62.03,129.73]], C.amber, 5, 'Средняя Лена: Витим — Якутск, самый проблемный участок для судоходства');
+// Лена: нижний участок
+seg([[62.03,129.73],[62.35,129.95],[62.9,129.8],[63.45,129.55],[63.92,127.47],[64.6,126.2],[65.3,124.9],[66.0,123.9],[66.77,123.37],[67.6,123.6],[68.5,124.3],[69.3,124.6],[69.92,125.15],[70.4,126.6],[70.68,127.37],[71.03,127.7],[71.5,128.3],[71.96,129.11]], C.blue, 5, 'Нижняя Лена: Якутск — Быков Мыс, глубина до 290 см');
+// Морской переход и Яна
+seg([[71.96,129.11],[71.95,130.4],[71.85,132.0],[71.8,133.8],[71.7,135.3],[71.6,136.6]], C.amber, 4, 'Морской переход: ожидание ледового разрешения у Быкова Мыса');
+seg([[71.6,136.6],[71.43,136.07],[71.15,135.75],[70.75,135.5],[70.35,135.45],[70.01,135.6]], C.red, 6, 'Яна: судовой ход 95–170 см, к августу вода уходит');
+// Алдан к Хандыге
+seg([[63.45,129.55],[63.2,130.6],[62.9,132.2],[62.75,134.2],[62.65,135.57]], C.blue, 3, 'Алдан: глубина 100–180 см, уголь Джебарики-Хая');
+
+// Зона бара Яны — координаты из приказа Минтранса № 302
+const dms = (d, m, s) => d + m / 60 + s / 3600;
+L.polygon([[dms(71,34,14.34),dms(136,45,36.83)],[dms(71,40,54.75),dms(136,40,15.61)],[dms(71,41,1.26),dms(136,44,10.72)],[dms(71,33,59.27),dms(136,49,3.54)],[dms(71,32,37.29),dms(136,43,2.21)]], {color: C.red, weight: 3, fillColor: C.red, fillOpacity: .45}).bindPopup('<span class="risk" style="background:#e0442c">срыв</span><h3>Бар Яны</h3>Глубина 220–300 см против осадки гружёного танкера до 290 см. Сгонные ветры срезают глубину ещё сильнее. Границы зоны — по приказу Минтранса № 302 (Правила движения судов в Ленском бассейне).').addTo(map);
+
+// Железные дороги
+L.polyline([[56.6,103.2],[56.7,104.6],[56.79,105.76]], {color: C.rail, weight: 2.5, dashArray: '8 6', opacity: .9}).bindTooltip('БАМ → Усть-Кут (ст. Лена)').addTo(map);
+L.polyline([[57.2,124.9],[58.0,125.4],[58.96,126.27],[59.9,127.2],[60.8,128.2],[61.5,129.1],[61.96,129.91]], {color: C.rail, weight: 2.5, dashArray: '8 6', opacity: .9}).bindTooltip('АЯМ: Томмот — Нижний Бестях').addTo(map);
+
+const R = {
+  ok: '<span class="risk" style="background:#2b7bd6">штатно</span>',
+  warn: '<span class="risk" style="background:#d98a12">задержки</span>',
+  bad: '<span class="risk" style="background:#e0442c">срыв</span>'
+};
+const P = [
+  {n:'Усть-Кут (Осетрово)', ll:[56.79,105.76], hub:1, r:'warn', s:'Вход с БАМ', t:'АО «Осетровский речной порт». 9,2 км ж/д путей, фронт подачи 440 вагонов, выгрузки 80. Исторически до 80% грузов для севера. В маловодье РЖД ограничивает погрузку в адрес порта.'},
+  {n:'Киренск', ll:[57.78,108.11], r:'warn', s:'Верхняя Лена', t:'Начало участка Киренск — устье Витима: в маловодные годы ограничения по осадке, суда идут недогруженными.'},
+  {n:'Витим', ll:[59.45,112.56], r:'warn', s:'Устье Витима', t:'Конец верхнего участка с гарантированной глубиной ≈220 см. Ветка на Бодайбо.'},
+  {n:'Ленск', ll:[60.72,114.93], r:'warn', s:'Запад Якутии', t:'Ленский речной порт ПУ «Алмаздортранс», контейнерный терминал Верхнеленского пароходства.'},
+  {n:'Олёкминск', ll:[60.37,120.43], hub:1, r:'warn', s:'Нефтяной узел', t:'Вместе с Усть-Кутом — основной пункт отгрузки нефтепродуктов на север. Олёкминская нефтебаза «Саханефтегазсбыта».'},
+  {n:'Покровск', ll:[61.48,129.15], r:'warn', s:'Выше Якутска', t:'Речной порт центральной Якутии.'},
+  {n:'Якутск · Жатай · Нижний Бестях', ll:[62.03,129.73], hub:1, r:'ok', s:'Распределительный узел и второй ж/д вход', t:'Речной порт Якутск (ГК «Старвей»); Якутская нефтебаза в Жатае; терминал Нижний Бестях на АЯМ — первая очередь до 200 тыс. т/год, проект до 2 млн т/год.'},
+  {n:'Хандыга', ll:[62.65,135.57], r:'ok', s:'Алдан, трасса «Колыма»', t:'Ветка на восток. Рядом шахта Джебарики-Хая — уголь для Яны и Амги.'},
+  {n:'Сангар', ll:[63.92,127.47], r:'ok', s:'Нижняя Лена', t:'Речной порт ниже устья Алдана.'},
+  {n:'Жиганск', ll:[66.77,123.37], r:'ok', s:'За Полярным кругом', t:'В 2023 году выгружен плановый объём — 22 тыс. т угля.'},
+  {n:'Кюсюр', ll:[70.68,127.37], r:'ok', s:'Низовья Лены', t:'Посёлок в низовьях перед дельтой.'},
+  {n:'Быков Мыс', ll:[71.96,129.11], hub:1, r:'warn', s:'Устье Лены', t:'Рейдовый терминал порта Тикси. Здесь суда ждут ледового разрешения на переход к Яне, Индигирке и Колыме.'},
+  {n:'Тикси', ll:[71.64,128.87], hub:1, r:'warn', s:'Морской порт', t:'В 2024 году — 661,8 тыс. т с терминалами, 551 судозаход, навигация около трёх месяцев, закрыта 30 октября. Ж/д нет.'},
+  {n:'Нижнеянск', ll:[71.43,136.07], r:'bad', s:'Устье Яны', t:'В 2018 году уголь выгружали здесь на временное хранение: ограничение по осадке на участке Нижнеянск — Усть-Куйга.'},
+  {n:'Усть-Куйга', ll:[70.01,135.60], hub:1, r:'bad', s:'Конечная точка коридора', t:'2024: из плана 154,4 тыс. т на отчётную дату доставлено 9,2 тыс. т (6%). Плюс около 62 тыс. т для стройки АСММ. 2026: по Яне доставлено 72,4% угля и нефтепродуктов.'},
+  {n:'Батагай · Верхоянск', ll:[67.65,134.64], r:'bad', s:'Верхняя Яна', t:'Посёлки верхней Яны: зависят от того же окна и того же флота.'}
+];
+const ul = document.getElementById('pts');
+P.forEach((p, i) => {
+  const m = L.circleMarker(p.ll, {radius: p.hub ? 9 : 6, color: '#fff', weight: 2, fillColor: p.hub ? '#0e4d64' : '#ffffff', fillOpacity: 1}).addTo(map);
+  m.bindPopup(`${R[p.r]}<h3>${p.n}</h3><div style="color:#4b5f68;margin-bottom:4px">${p.s}</div>${p.t}`);
+  m.bindTooltip(p.n, {permanent: true, direction: 'right', offset: [10, 0], className: 'lbl' + (p.hub ? '' : ' small')});
+  const li = document.createElement('li');
+  li.innerHTML = `<b>${i + 1}</b><span>${p.n}<small>${p.s}</small></span>`;
+  li.onclick = () => { map.flyTo(p.ll, 7, {duration: 1}); m.openPopup(); };
+  ul.appendChild(li);
+});
+L.marker([71.62,136.9], {opacity: 0}).bindTooltip('Бар Яны', {permanent: true, direction: 'right', className: 'lbl'}).addTo(map);
+L.control.scale({metric: true, imperial: false, position: 'bottomright'}).addTo(map);
+
+const all = L.latLngBounds([[56.3,103.0],[72.3,137.5]]);
+const fit = () => map.fitBounds(all, {paddingTopLeft: [window.innerWidth > 600 ? 380 : 10, 20], paddingBottomRight: [20, 20]});
+fit();
+document.getElementById('bFit').onclick = fit;
+const bSat = document.getElementById('bSat'), bLbl = document.getElementById('bLbl');
+bSat.onclick = () => { if (map.hasLayer(sat)) { map.removeLayer(sat); topo.addTo(map).bringToBack(); bSat.textContent = 'Рельеф'; } else { map.removeLayer(topo); sat.addTo(map).bringToBack(); bSat.textContent = 'Спутник'; } };
+bLbl.onclick = () => { if (map.hasLayer(ref)) { map.removeLayer(ref); bLbl.classList.remove('on'); } else { ref.addTo(map); bLbl.classList.add('on'); } };
+}
+</script>
+</body>
+</html>
