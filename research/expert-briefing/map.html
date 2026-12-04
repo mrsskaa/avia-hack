@@ -6,162 +6,379 @@
 <title>Коридор Яны: карта</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-:root{--ink:#0b1c24;--soft:#4b5f68;--panel:rgba(255,255,255,.94);--amber:#f2a227;--red:#e0442c;--blue:#4aa8ff}
+:root{--ink:#0b1c24;--soft:#51656e;--line:#dbe6ea;--panel:rgba(255,255,255,.96);--ok:#2fbf62;--warn:#f2a227;--bad:#ff4d3a;--off:#9aa5ab;--deep:#0e4d64}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;font:14px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+html,body{margin:0;height:100%;font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
 #map{position:absolute;inset:0;background:#0d1b22}
-.panel{position:absolute;z-index:500;top:12px;left:12px;width:min(360px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:var(--panel);border-radius:12px;padding:14px 16px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
-.panel h1{font-size:18px;line-height:1.2;margin:0 0 6px}
-.panel p{margin:0 0 10px;color:var(--soft)}
-.legend div{display:flex;align-items:center;gap:8px;margin:4px 0}
-.sw{width:28px;height:0;border-top:4px solid;flex:none}
+.panel{position:absolute;z-index:700;top:12px;left:12px;width:min(390px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:var(--panel);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.sec{padding:14px 16px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+h1{font-size:18px;line-height:1.2;margin:0 0 6px}
+h2{font-size:15px;margin:0 0 8px}
+p{margin:0 0 8px;color:var(--soft)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.kpi b{display:block;font-size:17px;line-height:1.1;white-space:nowrap}
+.kpi span{font-size:11.5px;color:var(--soft)}
+.ctl{margin:8px 0}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.ctl label b{white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--deep);height:22px;margin:2px 0 0}
+select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);width:100%;margin-top:3px;background:#fff}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+button.pri{background:var(--deep);color:#fff;border-color:var(--deep)}
+button:hover{filter:brightness(.95)}
+.verdict{margin-top:10px;padding:10px 12px;border-radius:10px;font-weight:600}
+.verdict.ok{background:#e4f7eb;color:#11652f}.verdict.warn{background:#fff3dd;color:#7a4b00}.verdict.bad{background:#ffe6e2;color:#8d1c10}
+.steps{list-style:none;padding:0;margin:8px 0 0}
+.steps li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:4px 8px;align-items:baseline;padding:5px 0;border-bottom:1px solid #eef3f5;font-size:13px}
+.steps li b{white-space:nowrap}
+.steps li small{grid-column:2/4;color:var(--soft);font-size:12px}
+.steps i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.best{font-size:13px;margin-top:8px}
+.card .sub{color:var(--soft);margin:-4px 0 8px}
+.stats{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:13px;margin:6px 0}
+.stats b{text-align:right;white-space:nowrap}
+.bars{margin-top:8px}
+.bars .t{font-size:12.5px;font-weight:600;margin-bottom:4px}
+.bar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) auto;gap:8px;align-items:center;font-size:12.5px;margin:3px 0}
+.bar .tr{height:10px;background:#e8f0f3;border-radius:5px;overflow:hidden}
+.bar .fl{height:100%;background:var(--deep);border-radius:5px}
+.bar b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.plist{margin-top:10px;display:flex;flex-wrap:wrap;gap:4px}
+.plist button{padding:4px 9px;font-size:12.5px}
+.note{font-size:12px;color:var(--soft);margin-top:6px}
+.legend div{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:13px}
+.sw{width:26px;height:0;border-top:5px solid;flex:none;border-radius:3px}
 .sw.dash{border-top-style:dashed;border-top-width:3px}
-.dot{width:12px;height:12px;border-radius:50%;flex:none;border:2px solid #fff}
-.pts{list-style:none;padding:0;margin:10px 0 0;border-top:1px solid #d5e2e7}
-.pts li{padding:7px 4px;border-bottom:1px solid #e6eef1;cursor:pointer;display:flex;gap:8px;align-items:baseline}
-.pts li:hover{background:#eef6f9}
-.pts b{min-width:1.6em;color:var(--soft);font-weight:600}
-.pts small{display:block;color:var(--soft)}
-.note{font-size:12px;color:var(--soft);margin-top:10px}
-.toggle{position:absolute;z-index:500;top:12px;right:12px;display:flex;gap:6px}
-.toggle button{font:inherit;padding:8px 12px;border-radius:8px;border:0;background:var(--panel);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.3)}
-.toggle button.on{background:#0e4d64;color:#fff}
-.lbl{background:transparent;border:0;box-shadow:none;color:#fff;font-weight:700;font-size:13px;text-shadow:0 0 3px #000,0 0 6px #000,0 0 2px #000;white-space:nowrap}
+.top{position:absolute;z-index:700;top:12px;right:12px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.top button{background:var(--panel);border:0;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.top button.on{background:var(--deep);color:#fff}
+.clock{position:absolute;z-index:700;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(11,28,36,.9);color:#fff;padding:8px 14px;border-radius:99px;font-weight:600;display:none;white-space:nowrap}
+.lbl{background:transparent;border:0;box-shadow:none;color:#fff;font-weight:700;font-size:13px;text-shadow:0 0 3px #000,0 0 6px #000;white-space:nowrap}
 .lbl.small{font-weight:600;font-size:12px}
 .leaflet-tooltip.lbl:before{display:none}
-.leaflet-popup-content{font-size:13px;line-height:1.45;margin:12px 14px}
-.leaflet-popup-content h3{margin:0 0 4px;font-size:15px}
-.risk{display:inline-block;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:700;color:#fff;margin-bottom:4px}
-@media(max-width:600px){.panel{top:auto;bottom:12px;max-height:42%}.toggle{top:12px}}
+.boat{width:22px;height:22px;border-radius:50%;background:#fff;border:5px solid var(--deep);box-shadow:0 0 0 6px rgba(255,255,255,.35)}
+@media (prefers-reduced-motion:no-preference){.boat{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 12px rgba(255,255,255,.12)}}}
+@media(max-width:640px){.panel{top:auto;bottom:12px;max-height:48%}.clock{bottom:auto;top:60px}}
 </style>
 </head>
 <body>
 <div id="map"></div>
-<div class="toggle"><button id="bSat" class="on">Спутник</button><button id="bLbl" class="on">Подписи</button><button id="bFit">Весь коридор</button></div>
-<div class="panel">
-<h1>Коридор Яны: от БАМа до Усть-Куйги</h1>
-<p>Срыв завоза проявляется в конце пути — на баре и на самой Яне. Нажмите на точку в списке или на карте, чтобы увидеть данные.</p>
-<div class="legend">
-<div><span class="sw" style="border-color:var(--blue)"></span>Лена: груз идёт штатно</div>
-<div><span class="sw" style="border-color:var(--amber)"></span>Участки, где копятся задержки</div>
-<div><span class="sw" style="border-color:var(--red)"></span>Бар и Яна: здесь срыв неизбежен</div>
-<div><span class="sw dash" style="border-color:#fff"></span>Железные дороги (БАМ, АЯМ)</div>
-<div><span class="dot" style="background:#0e4d64"></span>Главный узел · <span class="dot" style="background:#fff;border-color:#333"></span>порт</div>
-</div>
-<ul class="pts" id="pts"></ul>
-<p class="note">Подложка — спутниковые снимки Esri World Imagery. Точки портов — по координатам населённых пунктов; <span id="src">Загрузка рек…</span> Это русло реки, а не фарватер; морской переход и Быковская протока показаны схематично. Зона бара Яны — по координатам из приказа Минтранса № 302.</p>
+<div class="top"><button id="bSat" class="on">Спутник</button><button id="bLbl" class="on">Подписи</button><button id="bFit">Весь коридор</button></div>
+<div class="clock" id="clock"></div>
+<div class="panel" id="panel">
+  <div class="sec">
+    <h1>Коридор Яны: успеет ли груз до Усть-Куйги</h1>
+    <p>Спутниковая карта маршрута от железной дороги до посёлка на Яне. Нажмите на порт или участок реки — увидите цифры. Ниже — симулятор рейса.</p>
+    <div class="kpis">
+      <div class="kpi"><b>614,9 тыс. т</b><span>доставлено по Ленскому бассейну к 10.09.2026 (&gt;60% плана)</span></div>
+      <div class="kpi"><b>72,4%</b><span>угля и нефтепродуктов довезли по Яне в 2026</span></div>
+      <div class="kpi"><b>61,3%</b><span>по Индигирке в 2026</span></div>
+    </div>
+  </div>
+  <div class="sec" id="sim">
+    <h2>Симулятор рейса</h2>
+    <p>Маршрут на карте перекрашивается по тому, что ждёт судно на каждом участке в тот день, когда оно туда придёт.</p>
+    <div class="ctl"><label for="start">Пункт отгрузки</label><select id="start"><option value="uk">Усть-Кут (Осетрово), вход с БАМ</option><option value="olek">Олёкминск, нефтебаза</option><option value="nb">Нижний Бестях, вход с АЯМ</option></select></div>
+    <div class="ctl"><label for="dep">Дата выхода <b id="vDep"></b></label><input type="range" id="dep" min="142" max="258" value="172"></div>
+    <div class="ctl"><label for="spd">Средняя скорость хода <b id="vSpd"></b></label><input type="range" id="spd" min="6" max="16" value="10"></div>
+    <div class="ctl"><label for="wait">Ожидание у Быкова Мыса <b id="vWait"></b></label><input type="range" id="wait" min="0" max="20" value="4"></div>
+    <div class="ctl"><label for="d1">Осадка на Лене, в море и на баре <b id="vD1"></b></label><input type="range" id="d1" min="150" max="300" step="5" value="220"></div>
+    <div class="ctl"><label for="d2">Осадка на Яне после перевалки <b id="vD2"></b></label><input type="range" id="d2" min="60" max="220" step="5" value="120"></div>
+    <div class="btns"><button class="pri" id="play">▶ Запустить рейс</button><button id="bestBtn">Найти окно выхода</button><button id="reset">Сброс</button></div>
+    <div class="verdict" id="verdict">Загрузка рек…</div>
+    <div class="best" id="best"></div>
+    <ul class="steps" id="steps"></ul>
+    <p class="note">Как считается: расстояние — по руслу рек на карте; судно идёт круглосуточно; перевалка в Нижнеянске на мелкосидящие суда — 2 дня; если морская навигация ещё закрыта, судно ждёт у Быкова Мыса. Окна навигации и диапазоны гарантированных глубин — из открытых источников (см. справочник). Допущение модели: на Яне и на баре уровень падает равномерно от верхней границы диапазона в начале окна до нижней в конце. Это иллюстрация механики срыва, а не прогноз.</p>
+  </div>
+  <div class="sec card" id="card"></div>
+  <div class="sec">
+    <h2>Легенда</h2>
+    <div class="legend">
+      <div><span class="sw" style="border-color:var(--ok)"></span>Пройдёт</div>
+      <div><span class="sw" style="border-color:var(--warn)"></span>Только по высокой воде / на грани</div>
+      <div><span class="sw" style="border-color:var(--bad)"></span>Не пройдёт: осадка больше глубины</div>
+      <div><span class="sw dash" style="border-color:var(--off)"></span>Навигация закрыта в эту дату</div>
+      <div><span class="sw dash" style="border-color:#c9d3d7"></span>Участок не по пути (другой пункт отгрузки)</div>
+      <div><span class="sw dash" style="border-color:#fff"></span>Железные дороги БАМ и АЯМ</div>
+    </div>
+    <p class="note" id="src"></p>
+    <p class="note">Подложка — снимки Esri World Imagery. Реки — Natural Earth 1:10 млн (русло, не фарватер). Быковская протока и морской переход — схематично. Зона бара Яны — по координатам из приказа Минтранса № 302. Цифры по портам — из справочника research/lena-ports.</p>
+  </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const map = L.map('map', {zoomControl: false, worldCopyJump: false, attributionControl: true});
-const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 18, attribution: 'Снимки: Esri, Maxar, Earthstar Geographics'}).addTo(map);
-const ref = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {maxZoom: 18, opacity: .75}).addTo(map);
+const $ = id => document.getElementById(id);
+const map = L.map('map', {zoomControl: false});
+const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 18, attribution: 'Снимки: Esri, Maxar, Earthstar Geographics · Реки: Natural Earth'}).addTo(map);
+const ref = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {maxZoom: 18, opacity: .7}).addTo(map);
 const topo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {maxZoom: 18, attribution: 'Esri'});
+L.control.zoom({position: 'bottomright'}).addTo(map);
+L.control.scale({metric: true, imperial: false, position: 'bottomright'}).addTo(map);
+map.createPane('routes'); map.getPane('routes').style.zIndex = 450;
+map.createPane('ports'); map.getPane('ports').style.zIndex = 650;
 
-const C = {blue: '#4aa8ff', amber: '#f2a227', red: '#e0442c', rail: '#ffffff'};
-const seg = (pts, color, w, tip, dash) => L.polyline(pts, {color, weight: w, opacity: .95, lineCap: 'round', lineJoin: 'round', dashArray: dash || null}).bindTooltip(tip, {sticky: true}).addTo(map);
-const T = {
-  up: 'Верхняя и средняя Лена: Усть-Кут — Якутск. Глубина ≈220 см до Витима; Витим — Якутск — самый проблемный участок',
-  low: 'Нижняя Лена: Якутск — дельта, глубина до 290 см',
-  delta: 'Быковская протока к Быкову Мысу (схематично)',
-  sea: 'Морской переход к Яне: ожидание ледового разрешения у Быкова Мыса (схематично)',
-  yana: 'Яна: судовой ход 95–170 см, к августу вода уходит',
-  yanaUp: 'Верхняя Яна: посёлки зависят от того же окна',
-  aldan: 'Алдан: глубина 100–180 см, уголь Джебарики-Хая'
+const COL = {ok: '#2fbf62', warn: '#f2a227', bad: '#ff4d3a', off: '#9aa5ab', skip: '#c9d3d7'};
+const RU = {ok: 'пройдёт', warn: 'на грани', bad: 'не пройдёт', off: 'навигация закрыта', skip: 'не по пути'};
+const D = (m, d) => Math.round((Date.UTC(2027, m - 1, d) - Date.UTC(2027, 0, 0)) / 864e5);
+const fmt = t => new Date(Date.UTC(2027, 0, Math.floor(t))).toLocaleDateString('ru-RU', {day: 'numeric', month: 'long', timeZone: 'UTC'});
+
+// Окна навигации — типичные, по открытым источникам
+const W = {
+  lena: [D(5, 22), D(10, 15)],
+  sea: [D(7, 15), D(10, 30)],
+  arctic: [D(7, 1), D(9, 30)],
+  aldan: [D(5, 23), D(10, 15)]
 };
-const deltaLeg = [[72.29,126.69],[72.30,127.2],[72.20,128.0],[72.05,128.7],[71.96,129.11]];
-const seaLeg = [[71.96,129.11],[72.02,130.3],[71.98,131.8],[71.85,133.4],[71.70,134.9],[71.57,136.4],[71.52,136.52]];
-function drawSchematic() {
-  seg([[56.79,105.76],[57.78,108.11],[58.6,109.9],[59.45,112.56],[60.72,114.93],[60.37,120.43],[61.12,126.83],[61.48,129.15],[62.03,129.73]], C.amber, 5, T.up);
-  seg([[62.03,129.73],[63.45,129.55],[63.92,127.47],[65.3,124.9],[66.77,123.37],[68.5,124.3],[69.92,125.15],[70.68,127.37],[71.5,128.3],[71.96,129.11]], C.blue, 5, T.low);
-  seg([[71.52,136.52],[71.43,136.07],[70.75,135.5],[70.01,135.6]], C.red, 6, T.yana);
-  seg([[63.45,129.55],[62.9,132.2],[62.65,135.57]], C.blue, 3, T.aldan);
+// Гарантированные глубины судового хода, см
+const DEPTH = {
+  upper: {min: 220, max: 220, src: 'Осетрово — устье Витима: 220 см'},
+  mid: {min: 175, max: 255, src: 'Лена: 175–255 см, Витим — Якутск — самый проблемный участок'},
+  low: {min: 255, max: 290, src: 'Якутск — Жиганск: до 290 см'},
+  bar: {min: 220, max: 300, fall: true, src: 'бар Яны: 220–300 см'},
+  yana: {min: 95, max: 170, fall: true, src: 'Яна: 95–170 см'},
+  aldan: {min: 100, max: 180, src: 'Алдан: 100–180 см'}
+};
+const depthAt = (dp, t, win) => dp.max - (dp.max - dp.min) * Math.min(1, Math.max(0, (t - win[0]) / (win[1] - win[0])));
+function status(dp, win, t0, t1, draft) {
+  if (t0 < win[0] || t1 > win[1]) return {s: 'off', why: `окно навигации ${fmt(win[0])} — ${fmt(win[1])}`};
+  if (!dp) return {s: 'ok', why: 'по глубине не ограничен, окно открыто'};
+  if (dp.fall) {
+    const h = Math.round(depthAt(dp, t1, win));
+    if (draft <= h - 10) return {s: 'ok', why: `глубина ≈${h} см при осадке ${draft} см`};
+    if (draft <= h) return {s: 'warn', why: `глубина ≈${h} см, запас под килем меньше 10 см`};
+    return {s: 'bad', why: `глубина ≈${h} см меньше осадки ${draft} см`};
+  }
+  if (draft <= dp.min) return {s: 'ok', why: dp.src};
+  if (draft <= dp.max) return {s: 'warn', why: `осадка ${draft} см — только по высокой воде (${dp.src})`};
+  return {s: 'bad', why: `осадка ${draft} см больше глубины (${dp.src})`};
 }
-const NE = 'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_10m_rivers_lake_centerlines.geojson';
+
 const dd = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const parts = (g, name) => g.features.filter(f => f.properties.name === name).flatMap(f => f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates).map(p => p.slice());
-function path(ps, start, end) {
-  const rem = ps.slice(); const i = rem.findIndex(p => dd(p[0], start) < .05 || dd(p.at(-1), start) < .05); if (i < 0) return null;
-  let cur = rem.splice(i, 1)[0]; if (dd(cur[0], start) > dd(cur.at(-1), start)) cur.reverse(); let out = cur.slice();
-  while (dd(out.at(-1), end) > .05) { const e = out.at(-1); const c = []; rem.forEach((p, k) => { if (dd(p[0], e) < .02) c.push([k, p]); else if (dd(p.at(-1), e) < .02) c.push([k, p.slice().reverse()]); }); if (!c.length) break; c.sort((a, b) => dd(a[1].at(-1), end) - dd(b[1].at(-1), end)); rem.splice(c[0][0], 1); out = out.concat(c[0][1].slice(1)); }
-  return out.map(c => [c[1], c[0]]);
-}
+const hav = (a, b) => { const r = Math.PI / 180, dla = (b[0] - a[0]) * r, dlo = (b[1] - a[1]) * r; const x = Math.sin(dla / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dlo / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
 const near = (arr, ll) => arr.reduce((m, c, i) => dd(c, ll) < dd(arr[m], ll) ? i : m, 0);
-async function drawRivers() {
+
+const deltaLeg = [[72.29,126.69],[72.30,127.2],[72.20,128.0],[72.05,128.7],[71.96,129.11]];
+const seaLeg = [[71.96,129.11],[72.02,130.3],[71.98,131.8],[71.85,133.4],[71.75,134.9],[71.70,136.2],[71.66,136.72]];
+const barLeg = [[71.66,136.72],[71.58,136.72],[71.52,136.52]];
+const FALL = {
+  lena: [[56.79,105.76],[57.78,108.11],[58.6,109.9],[59.45,112.56],[60.72,114.93],[60.37,120.43],[61.12,126.83],[61.48,129.15],[62.03,129.73],[63.45,129.55],[63.92,127.47],[65.3,124.9],[66.77,123.37],[68.5,124.3],[69.92,125.15],[70.68,127.37],[71.5,127.3],[72.29,126.69]],
+  yana: [[68.77,134.41],[70.01,135.6],[70.75,135.5],[71.43,136.07],[71.52,136.52]],
+  aldan: [[62.65,135.57],[62.9,132.2],[63.45,129.55]]
+};
+
+// Железные дороги и бар
+L.polyline([[56.6,103.2],[56.7,104.6],[56.79,105.76]], {pane: 'routes', color: '#fff', weight: 2.5, dashArray: '8 6', opacity: .9}).bindTooltip('БАМ → Усть-Кут (ст. Лена)').addTo(map);
+L.polyline([[57.2,124.9],[58.0,125.4],[58.96,126.27],[59.9,127.2],[60.8,128.2],[61.5,129.1],[61.96,129.91]], {pane: 'routes', color: '#fff', weight: 2.5, dashArray: '8 6', opacity: .9}).bindTooltip('АЯМ: Томмот — Нижний Бестях').addTo(map);
+const dms = (d, m, s) => d + m / 60 + s / 3600;
+L.polygon([[dms(71,34,14.34),dms(136,45,36.83)],[dms(71,40,54.75),dms(136,40,15.61)],[dms(71,41,1.26),dms(136,44,10.72)],[dms(71,33,59.27),dms(136,49,3.54)],[dms(71,32,37.29),dms(136,43,2.21)]], {pane: 'routes', color: '#fff', weight: 2, fillOpacity: .45}).bindTooltip('Бар Яны — зона по приказу Минтранса № 302', {sticky: true}).addTo(map);
+L.marker([71.62,136.9], {opacity: 0, interactive: false}).bindTooltip('Бар Яны', {permanent: true, direction: 'right', className: 'lbl'}).addTo(map);
+
+// Порты
+const P = [
+  {n:'Усть-Кут (Осетрово)', ll:[56.79,105.76], hub:1, s:'Главный вход с БАМ', t:'АО «Осетровский речной порт». В маловодье РЖД ограничивает погрузку в адрес порта — пробка на входе сдвигает весь график вниз по реке.', stats:[['Ж/д пути','9,2 км'],['Фронт подачи','440 вагонов'],['Фронт выгрузки','80 вагонов'],['Доля грузов для севера','до 80% (истор.)']], bars:{t:'Нефтепродукты «Саханефтегазсбыта» за навигацию, тыс. т', rows:[['С нефтебаз Усть-Кута',122.3],['Из других пунктов',22.0]]}},
+  {n:'Киренск', ll:[57.78,108.11], s:'Верхняя Лена', t:'Начало участка Киренск — устье Витима: в маловодные годы ограничения по осадке (в 2015 году — до 22 октября), суда идут недогруженными.', stats:[['Отметка по лоции','3318 км'],['Глубина до Витима','≈220 см']]},
+  {n:'Витим', ll:[59.45,112.56], s:'Устье Витима', t:'Конец 750-километрового верхнего участка. Ветка на Бодайбо, контейнерная линия Витим — Ленск — Олёкминск.', stats:[['Отметка по лоции','2867 км'],['Ширина хода выше Витима','65–70 м']]},
+  {n:'Ленск', ll:[60.72,114.93], s:'Запад Якутии', t:'Ленский речной порт ПУ «Алмаздортранс», контейнерный терминал Верхнеленского пароходства.'},
+  {n:'Олёкминск', ll:[60.37,120.43], hub:1, s:'Второй нефтяной узел', t:'Вместе с Усть-Кутом — основной пункт отгрузки нефтепродуктов на север; отсюда вывозят нефтекотельное топливо. Олёкминская нефтебаза «Саханефтегазсбыта». Попробуйте выбрать его пунктом отгрузки в симуляторе.'},
+  {n:'Покровск', ll:[61.48,129.15], s:'Выше Якутска', t:'Речной порт центральной Якутии. Открытых данных по грузообороту не найдено.'},
+  {n:'Якутск · Жатай', ll:[62.03,129.73], hub:1, s:'Распределительный узел', t:'Речной порт Якутск (ГК «Старвей»), Якутская нефтебаза в Жатае, зимний отстой флота ЛОРП. Моста через Лену нет: зимой ледовая переправа, летом паромы.', stats:[['Кран','до 27,5 т'],['Нефтебаз «Саханефтегазсбыта»','19'],['Доставка компании в год','>200 тыс. т'],['Из них в Арктику','35 тыс. т']]},
+  {n:'Нижний Бестях', ll:[61.96,129.91], hub:1, s:'Второй ж/д вход на Лену', t:'Грузовой терминал на конце Амуро-Якутской магистрали. Груз попадает на Лену ниже самого проблемного участка Витим — Якутск — выберите его пунктом отгрузки и сравните.', stats:[['Ж/д путей введено','8,2 км']], bars:{t:'Мощность терминала, тыс. т в год', rows:[['Первая очередь сейчас',200],['Проект',2000]]}},
+  {n:'Хандыга', ll:[62.65,135.57], s:'Алдан, трасса «Колыма»', t:'Ветка на восток, ледовая переправа Хандыга — Мегино-Алдан. Рядом шахта Джебарики-Хая — уголь для Яны и Амги.', stats:[['Глубина Алдана','100–180 см']]},
+  {n:'Сангар', ll:[63.92,127.47], s:'Нижняя Лена', t:'Речной порт ниже устья Алдана. Открытых данных по грузообороту не найдено.'},
+  {n:'Жиганск', ll:[66.77,123.37], s:'За Полярным кругом', t:'Порт нижней Лены, граница участка Якутск — Жиганск.', stats:[['Угля выгружено в 2023','22 тыс. т (план)']]},
+  {n:'Кюсюр', ll:[70.68,127.37], s:'Низовья Лены', t:'Посёлок перед дельтой Лены.'},
+  {n:'Быков Мыс', ll:[71.96,129.11], hub:1, s:'Устье Лены, точка ожидания', t:'Рейдовый терминал порта Тикси. Здесь суда с грузом для Яны, Индигирки и Колымы ждут разрешения по ледовой обстановке.'},
+  {n:'Тикси', ll:[71.64,128.87], hub:1, s:'Морской порт', t:'Стык реки и Севморпути. Порт замерзающий, ледокольной проводки нет, железной дороги нет. В 2024 году навигация длилась около трёх месяцев и закрылась 30 октября.', stats:[['Грузооборот 2024 с терминалами','661,8 тыс. т'],['Из них транзит','250,5 тыс. т'],['Судозаходов','551']], bars:{t:'Завезено через Тикси в 2024, тыс. т', rows:[['Нефтепродукты',195],['Уголь',92],['Генеральные грузы',84]]}},
+  {n:'Нижнеянск', ll:[71.43,136.07], s:'Устье Яны, перевалка', t:'В 2018 году уголь выгружали здесь на временное хранение: ограничение по осадке на участке Нижнеянск — Усть-Куйга. В симуляторе здесь груз перегружают на мелкосидящие суда.'},
+  {n:'Усть-Куйга', ll:[70.01,135.60], hub:1, s:'Конечная точка коридора', t:'Главный получатель топлива и угля на Яне. Отдельная нагрузка — около 62 тыс. т грузов для стройки атомной станции малой мощности: они конкурируют с завозом за флот и окно.', bars:{t:'Доставлено по Яне, % плана (на разные даты!)', unit:'%', rows:[['2018, к 22 августа',20.7],['2024, на отчётную дату',6],['2026, итог',72.4]], note:'2018: 26,9 из >130 тыс. т; 2024: 9,2 из 154,4 тыс. т (отгружено 128,8); 2026: 72,4% угля и нефтепродуктов.'}},
+  {n:'Батагай · Верхоянск', ll:[67.65,134.64], s:'Верхняя Яна', t:'Посёлки верхней Яны зависят от того же окна и того же флота.'}
+];
+const plist = `<div class="plist">${P.map((p, i) => `<button data-i="${i}">${p.n}</button>`).join('')}</div>`;
+const setCard = h => { $('card').innerHTML = h + plist; };
+setCard('<h2>Порты</h2><p>Нажмите на порт на карте или в списке.</p>');
+function showCard(p) {
+  let h = `<h2>${p.n}</h2><div class="sub">${p.s}</div><p style="color:var(--ink)">${p.t}</p>`;
+  if (p.stats) h += `<div class="stats">${p.stats.map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('')}</div>`;
+  if (p.bars) {
+    const mx = Math.max(...p.bars.rows.map(r => r[1]));
+    h += `<div class="bars"><div class="t">${p.bars.t}</div>${p.bars.rows.map(([a, v]) => `<div class="bar"><span>${a}</span><div class="tr"><div class="fl" style="width:${p.bars.unit === '%' ? v : v / mx * 100}%"></div></div><b>${String(v).replace('.', ',')}${p.bars.unit || ''}</b></div>`).join('')}${p.bars.note ? `<div class="note">${p.bars.note}</div>` : ''}</div>`;
+  }
+  setCard(h);
+  $('card').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+P.forEach(p => {
+  const m = L.circleMarker(p.ll, {pane: 'ports', radius: p.hub ? 9 : 6, color: '#fff', weight: 2, fillColor: p.hub ? '#0e4d64' : '#fff', fillOpacity: 1}).addTo(map);
+  m.bindTooltip(p.n, {permanent: true, direction: 'right', offset: [10, 0], className: 'lbl' + (p.hub ? '' : ' small'), pane: 'ports'});
+  m.on('click', () => showCard(p));
+});
+$('card').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; const p = P[+b.dataset.i]; map.flyTo(p.ll, 7, {duration: 1}); showCard(p); });
+
+// Маршрут
+let SEG = null, ROUTE = [], KM = [], ST = null, aldanLine = null;
+const mkLine = (pts, w) => L.polyline(pts, {pane: 'routes', weight: w, opacity: .95, lineCap: 'round', lineJoin: 'round', color: COL.ok}).addTo(map);
+function buildRoute(lena, yana, aldan) {
+  const iUK = near(lena, [56.79,105.76]), iVit = near(lena, [59.45,112.56]), iYk = near(lena, [62.03,129.73]);
+  const s1 = lena.slice(iUK, iVit + 1), s2 = lena.slice(iVit, iYk + 1), s3 = lena.slice(iYk).concat(deltaLeg.slice(1));
+  const iKuyga = near(yana, [70.01,135.60]), iNizh = near(yana, [71.43,136.07]);
+  const yDown = yana.slice(iKuyga).reverse();
+  const jN = yDown.length - 1 - (iNizh - iKuyga);
+  const barPart = barLeg.concat(yDown.slice(1, jN + 1));
+  const yanaPart = yDown.slice(jN);
+  L.polyline(yana.slice(0, iKuyga + 1), {pane: 'routes', color: '#ff8a7a', weight: 3, opacity: .8}).bindTooltip('Верхняя Яна', {sticky: true}).addTo(map);
+  aldanLine = mkLine(aldan.slice(near(aldan, [62.65,135.57])), 3);
+  SEG = [
+    {k: 'up', name: 'Верхняя Лена: Усть-Кут — Витим', pts: s1, dp: DEPTH.upper, win: W.lena, draft: 'd1', w: 5},
+    {k: 'mid', name: 'Средняя Лена: Витим — Якутск', pts: s2, dp: DEPTH.mid, win: W.lena, draft: 'd1', w: 5},
+    {k: 'low', name: 'Нижняя Лена: Якутск — Быков Мыс', pts: s3, dp: DEPTH.low, win: W.lena, draft: 'd1', w: 5},
+    {k: 'sea', name: 'Морской переход к Яне', pts: seaLeg, dp: null, win: W.sea, draft: 'd1', w: 4, dash: '8 6'},
+    {k: 'bar', name: 'Бар Яны и рейд Нижнеянска', pts: barPart, dp: DEPTH.bar, win: W.arctic, draft: 'd1', w: 6},
+    {k: 'yana', name: 'Яна: Нижнеянск — Усть-Куйга', pts: yanaPart, dp: DEPTH.yana, win: W.arctic, draft: 'd2', w: 6}
+  ];
+  let acc = 0;
+  SEG.forEach(s => {
+    s.km0 = acc;
+    s.pts.forEach((p, i) => { if (ROUTE.length && i === 0) return; if (ROUTE.length) acc += hav(ROUTE[ROUTE.length - 1], p); ROUTE.push(p); KM.push(acc); });
+    s.km1 = acc; s.line = mkLine(s.pts, s.w); if (s.dash) s.line.setStyle({dashArray: s.dash});
+    s.line.on('click', () => showSeg(s));
+  });
+  const kmAtLL = ll => KM[near(ROUTE, ll)];
+  ST = {vit: SEG[0].km1, olek: kmAtLL([60.37,120.43]), yk: SEG[1].km1, byk: SEG[2].km1, bar: SEG[4].km0 + 15, nizh: SEG[4].km1, end: SEG[5].km1};
+  update();
+}
+function showSeg(s) {
+  const r = s.res; if (!r) return;
+  setCard(`<h2>${s.name}</h2><div class="sub">${Math.round(s.km1 - s.km0).toLocaleString('ru-RU')} км по руслу на карте</div><div class="stats">${r.s !== 'skip' ? `<span>Судно на участке</span><b>${fmt(r.t0)} — ${fmt(r.t1)}</b>` : ''}<span>Окно навигации</span><b>${fmt(s.win[0])} — ${fmt(s.win[1])}</b>${s.dp ? `<span>Гарантированная глубина</span><b>${s.dp.min === s.dp.max ? s.dp.min : s.dp.min + '–' + s.dp.max} см</b>` : ''}<span>Итог</span><b style="color:${COL[r.s]}">${RU[r.s]}</b></div><p class="note">${r.why}</p>`);
+  $('card').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+async function loadRivers() {
+  const NE = 'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_10m_rivers_lake_centerlines.geojson';
+  const parts = (g, n) => g.features.filter(f => f.properties.name === n).flatMap(f => f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates).map(p => p.slice());
+  function path(ps, start, end) {
+    const rem = ps.slice(); const i = rem.findIndex(p => dd(p[0], start) < .05 || dd(p.at(-1), start) < .05); if (i < 0) return null;
+    let cur = rem.splice(i, 1)[0]; if (dd(cur[0], start) > dd(cur.at(-1), start)) cur.reverse(); let out = cur.slice();
+    while (dd(out.at(-1), end) > .05) {
+      const e = out.at(-1); const c = [];
+      rem.forEach((p, k) => { if (dd(p[0], e) < .02) c.push([k, p]); else if (dd(p.at(-1), e) < .02) c.push([k, p.slice().reverse()]); });
+      if (!c.length) break;
+      c.sort((a, b) => dd(a[1].at(-1), end) - dd(b[1].at(-1), end)); rem.splice(c[0][0], 1); out = out.concat(c[0][1].slice(1));
+    }
+    return out.map(c => [c[1], c[0]]);
+  }
   try {
     const g = await (await fetch(NE)).json();
     const lena = path(parts(g, 'Lena'), [107.98, 54], [126.69, 72.29]);
     const yana = path(parts(g, 'Yana'), [134.41, 68.77], [136.52, 71.52]);
-    const aldanRaw = parts(g, 'Aldan')[0].map(c => [c[1], c[0]]);
-    if (!lena || !yana) throw new Error('geometry');
-    const iUK = near(lena, [56.79, 105.76]), iYk = near(lena, [62.03, 129.73]);
-    seg(lena.slice(iUK, iYk + 1), C.amber, 5, T.up);
-    seg(lena.slice(iYk), C.blue, 5, T.low);
-    const iUKg = near(yana, [70.01, 135.60]);
-    seg(yana.slice(0, iUKg + 1), C.red, 3, T.yanaUp);
-    seg(yana.slice(iUKg), C.red, 6, T.yana);
-    const iH = near(aldanRaw, [62.65, 135.57]);
-    seg(aldanRaw.slice(iH), C.blue, 3, T.aldan);
-    document.getElementById('src').textContent = 'Реки — по геометрии Natural Earth (1:10 млн).';
-  } catch (e) { drawSchematic(); document.getElementById('src').textContent = 'Данные о реках не загрузились — показана схема.'; }
-  seg(deltaLeg, C.blue, 4, T.delta, '6 6');
-  seg(seaLeg, C.amber, 4, T.sea, '8 6');
+    const aldan = parts(g, 'Aldan')[0].map(c => [c[1], c[0]]);
+    if (!lena || !yana || lena.length < 50) throw new Error('geometry');
+    $('src').textContent = 'Реки загружены: геометрия Natural Earth.';
+    buildRoute(lena, yana, aldan);
+  } catch (e) {
+    $('src').textContent = 'Геометрия рек не загрузилась — показана упрощённая схема.';
+    buildRoute(FALL.lena, FALL.yana, FALL.aldan);
+  }
 }
-drawRivers();
 
-// Зона бара Яны — координаты из приказа Минтранса № 302
-const dms = (d, m, s) => d + m / 60 + s / 3600;
-L.polygon([[dms(71,34,14.34),dms(136,45,36.83)],[dms(71,40,54.75),dms(136,40,15.61)],[dms(71,41,1.26),dms(136,44,10.72)],[dms(71,33,59.27),dms(136,49,3.54)],[dms(71,32,37.29),dms(136,43,2.21)]], {color: C.red, weight: 3, fillColor: C.red, fillOpacity: .45}).bindPopup('<span class="risk" style="background:#e0442c">срыв</span><h3>Бар Яны</h3>Глубина 220–300 см против осадки гружёного танкера до 290 см. Сгонные ветры срезают глубину ещё сильнее. Границы зоны — по приказу Минтранса № 302 (Правила движения судов в Ленском бассейне).').addTo(map);
-
-// Железные дороги
-L.polyline([[56.6,103.2],[56.7,104.6],[56.79,105.76]], {color: C.rail, weight: 2.5, dashArray: '8 6', opacity: .9}).bindTooltip('БАМ → Усть-Кут (ст. Лена)').addTo(map);
-L.polyline([[57.2,124.9],[58.0,125.4],[58.96,126.27],[59.9,127.2],[60.8,128.2],[61.5,129.1],[61.96,129.91]], {color: C.rail, weight: 2.5, dashArray: '8 6', opacity: .9}).bindTooltip('АЯМ: Томмот — Нижний Бестях').addTo(map);
-
-const R = {
-  ok: '<span class="risk" style="background:#2b7bd6">штатно</span>',
-  warn: '<span class="risk" style="background:#d98a12">задержки</span>',
-  bad: '<span class="risk" style="background:#e0442c">срыв</span>'
+// Расчёт рейса
+const V = () => ({start: $('start').value, dep: +$('dep').value, spd: +$('spd').value, wait: +$('wait').value, d1: +$('d1').value, d2: +$('d2').value});
+const START = {uk: ['Усть-Кут', () => 0], olek: ['Олёкминск', () => ST.olek], nb: ['Нижний Бестях', () => ST.yk]};
+function simulate(v) {
+  const kd = v.spd * 24, k0 = START[v.start][1]();
+  const at = km => v.dep + (km - k0) / kd;
+  const tByk = at(ST.byk), tBykDep = Math.max(tByk + v.wait, W.sea[0]);
+  const after = km => tBykDep + (km - ST.byk) / kd;
+  const tNizh = after(ST.nizh), tNizhDep = tNizh + 2, tEnd = tNizhDep + (ST.end - ST.nizh) / kd;
+  const res = SEG.map(s => {
+    let t0, t1;
+    if (s.k === 'sea') { t0 = tBykDep; t1 = after(s.km1); }
+    else if (s.k === 'bar') { t0 = after(s.km0); t1 = tNizh; }
+    else if (s.k === 'yana') { t0 = tNizhDep; t1 = tEnd; }
+    else { if (s.km1 <= k0 + .5) return {s: 'skip', why: `груз грузится в пункте «${START[v.start][0]}», этот участок не по пути`}; t0 = at(Math.max(s.km0, k0)); t1 = at(s.km1); }
+    return {t0, t1, ...status(s.dp, s.win, t0, t1, v[s.draft])};
+  });
+  const rank = {skip: -1, ok: 0, warn: 1, off: 2, bad: 3};
+  const worst = res.reduce((w, r) => rank[r.s] > rank[w] ? r.s : w, 'ok');
+  return {res, k0, tByk, tBykDep, tNizh, tNizhDep, tEnd, worst};
+}
+function update() {
+  const v = V();
+  $('vDep').textContent = fmt(v.dep); $('vSpd').textContent = `${v.spd} км/ч · ${v.spd * 24} км/сут`; $('vWait').textContent = `${v.wait} дн.`; $('vD1').textContent = `${v.d1} см`; $('vD2').textContent = `${v.d2} см`;
+  if (!SEG) return;
+  const r = simulate(v);
+  SEG.forEach((s, i) => {
+    s.res = r.res[i]; const c = r.res[i].s;
+    s.line.setStyle({color: COL[c], weight: c === 'skip' ? 3 : s.w, dashArray: c === 'off' || c === 'skip' ? '6 8' : (s.dash || null)});
+    s.line.unbindTooltip().bindTooltip(`${s.name}: ${RU[c]}`, {sticky: true});
+  });
+  const ald = status(DEPTH.aldan, W.aldan, v.dep, v.dep, v.d1).s;
+  aldanLine.setStyle({color: COL[ald]}).unbindTooltip().bindTooltip(`Алдан (100–180 см) при осадке ${v.d1} см: ${RU[ald]}`, {sticky: true});
+  const km = Math.round(ST.end - r.k0).toLocaleString('ru-RU');
+  const vt = $('verdict');
+  if (r.worst === 'ok' || r.worst === 'warn') {
+    vt.className = 'verdict ' + r.worst;
+    vt.textContent = `${r.worst === 'ok' ? 'Груз дойдёт' : 'Дойдёт, но на грани'}: Усть-Куйга ≈ ${fmt(r.tEnd)}, в пути ${Math.round(r.tEnd - v.dep)} дн., ≈${km} км.`;
+  } else {
+    const i = r.res.findIndex(x => x.s === r.worst);
+    vt.className = 'verdict bad';
+    vt.textContent = `Не дойдёт по воде: ${SEG[i].name} — ${r.res[i].why}. Груз уходит на зимник или авиацию.`;
+  }
+  const dot = c => `<i style="background:${COL[c]}"></i>`;
+  const waited = r.tBykDep > r.tByk + v.wait + .01;
+  const rows = [[`Выход: ${START[v.start][0]}`, v.dep, 'ok', 'старт рейса']];
+  SEG.slice(0, 3).forEach((s, i) => { if (r.res[i].s !== 'skip') rows.push([s.name, r.res[i].t1, r.res[i].s, r.res[i].why]); });
+  rows.push(['Ожидание у Быкова Мыса', r.tBykDep, waited ? 'warn' : 'ok', waited ? `море откроется ${fmt(W.sea[0])}: простой ${Math.round(r.tBykDep - r.tByk)} дн.` : `${v.wait} дн. ожидания`]);
+  [3, 4].forEach(i => rows.push([SEG[i].name, r.res[i].t1, r.res[i].s, r.res[i].why]));
+  rows.push(['Перевалка в Нижнеянске', r.tNizhDep, 'ok', `2 дня, на суда с осадкой ${v.d2} см`]);
+  rows.push([SEG[5].name, r.res[5].t1, r.res[5].s, r.res[5].why]);
+  $('steps').innerHTML = rows.map(([a, t, c, w]) => `<li>${dot(c)}<span>${a}</span><b>${fmt(t)}</b><small>${w}</small></li>`).join('');
+  $('best').textContent = '';
+}
+['start', 'dep', 'spd', 'wait', 'd1', 'd2'].forEach(id => $(id).addEventListener('input', update));
+$('reset').onclick = () => { $('start').value = 'uk'; $('dep').value = 172; $('spd').value = 10; $('wait').value = 4; $('d1').value = 220; $('d2').value = 120; update(); fit(); };
+$('bestBtn').onclick = () => {
+  if (!SEG) return;
+  const v = V(), good = [];
+  for (let d = +$('dep').min; d <= +$('dep').max; d++) { const w = simulate({...v, dep: d}).worst; if (w === 'ok' || w === 'warn') good.push([d, w]); }
+  if (!good.length) { $('best').innerHTML = '<b>При этих скорости и осадке подходящего дня выхода нет.</b> Уменьшите осадку (недогруз) или выберите другой пункт отгрузки.'; return; }
+  const okD = good.filter(g => g[1] === 'ok').map(g => g[0]);
+  $('best').innerHTML = `<b>Окно выхода (${START[v.start][0]}):</b> ${fmt(good[0][0])} — ${fmt(good.at(-1)[0])}` + (okD.length ? `; без риска — ${fmt(okD[0])} — ${fmt(okD.at(-1))}.` : '; дней без риска нет.') + ' Раньше — простой у Быкова Мыса до открытия моря, позже — на Яне уходит вода.';
 };
-const P = [
-  {n:'Усть-Кут (Осетрово)', ll:[56.79,105.76], hub:1, r:'warn', s:'Вход с БАМ', t:'АО «Осетровский речной порт». 9,2 км ж/д путей, фронт подачи 440 вагонов, выгрузки 80. Исторически до 80% грузов для севера. В маловодье РЖД ограничивает погрузку в адрес порта.'},
-  {n:'Киренск', ll:[57.78,108.11], r:'warn', s:'Верхняя Лена', t:'Начало участка Киренск — устье Витима: в маловодные годы ограничения по осадке, суда идут недогруженными.'},
-  {n:'Витим', ll:[59.45,112.56], r:'warn', s:'Устье Витима', t:'Конец верхнего участка с гарантированной глубиной ≈220 см. Ветка на Бодайбо.'},
-  {n:'Ленск', ll:[60.72,114.93], r:'warn', s:'Запад Якутии', t:'Ленский речной порт ПУ «Алмаздортранс», контейнерный терминал Верхнеленского пароходства.'},
-  {n:'Олёкминск', ll:[60.37,120.43], hub:1, r:'warn', s:'Нефтяной узел', t:'Вместе с Усть-Кутом — основной пункт отгрузки нефтепродуктов на север. Олёкминская нефтебаза «Саханефтегазсбыта».'},
-  {n:'Покровск', ll:[61.48,129.15], r:'warn', s:'Выше Якутска', t:'Речной порт центральной Якутии.'},
-  {n:'Якутск · Жатай · Нижний Бестях', ll:[62.03,129.73], hub:1, r:'ok', s:'Распределительный узел и второй ж/д вход', t:'Речной порт Якутск (ГК «Старвей»); Якутская нефтебаза в Жатае; терминал Нижний Бестях на АЯМ — первая очередь до 200 тыс. т/год, проект до 2 млн т/год.'},
-  {n:'Хандыга', ll:[62.65,135.57], r:'ok', s:'Алдан, трасса «Колыма»', t:'Ветка на восток. Рядом шахта Джебарики-Хая — уголь для Яны и Амги.'},
-  {n:'Сангар', ll:[63.92,127.47], r:'ok', s:'Нижняя Лена', t:'Речной порт ниже устья Алдана.'},
-  {n:'Жиганск', ll:[66.77,123.37], r:'ok', s:'За Полярным кругом', t:'В 2023 году выгружен плановый объём — 22 тыс. т угля.'},
-  {n:'Кюсюр', ll:[70.68,127.37], r:'ok', s:'Низовья Лены', t:'Посёлок в низовьях перед дельтой.'},
-  {n:'Быков Мыс', ll:[71.96,129.11], hub:1, r:'warn', s:'Устье Лены', t:'Рейдовый терминал порта Тикси. Здесь суда ждут ледового разрешения на переход к Яне, Индигирке и Колыме.'},
-  {n:'Тикси', ll:[71.64,128.87], hub:1, r:'warn', s:'Морской порт', t:'В 2024 году — 661,8 тыс. т с терминалами, 551 судозаход, навигация около трёх месяцев, закрыта 30 октября. Ж/д нет.'},
-  {n:'Нижнеянск', ll:[71.43,136.07], r:'bad', s:'Устье Яны', t:'В 2018 году уголь выгружали здесь на временное хранение: ограничение по осадке на участке Нижнеянск — Усть-Куйга.'},
-  {n:'Усть-Куйга', ll:[70.01,135.60], hub:1, r:'bad', s:'Конечная точка коридора', t:'2024: из плана 154,4 тыс. т на отчётную дату доставлено 9,2 тыс. т (6%). Плюс около 62 тыс. т для стройки АСММ. 2026: по Яне доставлено 72,4% угля и нефтепродуктов.'},
-  {n:'Батагай · Верхоянск', ll:[67.65,134.64], r:'bad', s:'Верхняя Яна', t:'Посёлки верхней Яны: зависят от того же окна и того же флота.'}
-];
-const ul = document.getElementById('pts');
-P.forEach((p, i) => {
-  const m = L.circleMarker(p.ll, {pane: 'markerPane', radius: p.hub ? 9 : 6, color: '#fff', weight: 2, fillColor: p.hub ? '#0e4d64' : '#ffffff', fillOpacity: 1}).addTo(map);
-  m.bindPopup(`${R[p.r]}<h3>${p.n}</h3><div style="color:#4b5f68;margin-bottom:4px">${p.s}</div>${p.t}`, {autoPanPaddingTopLeft: [window.innerWidth > 600 ? 400 : 20, 60], maxWidth: 300});
-  m.bindTooltip(p.n, {permanent: true, direction: 'right', offset: [10, 0], className: 'lbl' + (p.hub ? '' : ' small')});
-  const li = document.createElement('li');
-  li.innerHTML = `<b>${i + 1}</b><span>${p.n}<small>${p.s}</small></span>`;
-  li.onclick = () => { map.closePopup(); map.once('moveend', () => m.openPopup()); map.flyTo(p.ll, 7, {duration: 1}); };
-  ul.appendChild(li);
-});
-L.marker([71.62,136.9], {opacity: 0}).bindTooltip('Бар Яны', {permanent: true, direction: 'right', className: 'lbl'}).addTo(map);
-L.control.zoom({position: 'bottomright'}).addTo(map);
-L.control.scale({metric: true, imperial: false, position: 'bottomright'}).addTo(map);
 
-const all = L.latLngBounds([[56.3,103.0],[72.3,137.5]]);
-const fit = () => map.fitBounds(all, {paddingTopLeft: [window.innerWidth > 600 ? 380 : 10, 20], paddingBottomRight: [20, 20]});
+// Анимация рейса
+let boat = null, anim = 0;
+const pointAt = km => { const i = KM.findIndex(k => k >= km); if (i <= 0) return ROUTE[Math.max(0, i)]; const f = (km - KM[i - 1]) / ((KM[i] - KM[i - 1]) || 1); return [ROUTE[i - 1][0] + (ROUTE[i][0] - ROUTE[i - 1][0]) * f, ROUTE[i - 1][1] + (ROUTE[i][1] - ROUTE[i - 1][1]) * f]; };
+const where = km => [['Усть-Кут', 0], ['Витим', ST.vit], ['Олёкминск', ST.olek], ['Якутск', ST.yk], ['Быков Мыс', ST.byk], ['бар Яны', ST.bar], ['Нижнеянск', ST.nizh], ['Усть-Куйга', ST.end]].reduce((a, b) => km >= b[1] - 1 ? b : a)[0];
+$('play').onclick = () => {
+  if (!SEG) return;
+  const v = V(), r = simulate(v);
+  const tl = [[v.dep, r.k0], [r.tByk, ST.byk], [r.tBykDep, ST.byk], [r.tNizh, ST.nizh], [r.tNizhDep, ST.nizh], [r.tEnd, ST.end]];
+  const bi = r.res.findIndex(x => x.s === 'bad' || x.s === 'off');
+  const failAt = bi >= 0 ? Math.max(SEG[bi].km0, r.k0) : Infinity;
+  const kmAt = t => { for (let i = 1; i < tl.length; i++) if (t <= tl[i][0]) { const [t0, k0] = tl[i - 1], [t1, k1] = tl[i]; return k0 + (k1 - k0) * ((t - t0) / ((t1 - t0) || 1)); } return ST.end; };
+  if (!boat) boat = L.marker(ROUTE[0], {icon: L.divIcon({className: '', html: '<div class="boat"></div>', iconSize: [22, 22], iconAnchor: [11, 11]}), pane: 'ports', interactive: false}).addTo(map);
+  fit(); cancelAnimationFrame(anim); $('clock').style.display = 'block';
+  const dur = 10000, t00 = performance.now();
+  const step = now => {
+    const f = Math.min(1, (now - t00) / dur), t = v.dep + (r.tEnd - v.dep) * f;
+    let km = kmAt(t); const stop = km >= failAt; if (stop) km = failAt;
+    boat.setLatLng(pointAt(km));
+    if (stop) { $('clock').textContent = `${fmt(t)} · ${where(km)}: дальше по воде не пройти`; return; }
+    $('clock').textContent = f < 1 ? `${fmt(t)} · ${where(km)}` : `${fmt(r.tEnd)} · груз в Усть-Куйге`;
+    if (f < 1) anim = requestAnimationFrame(step);
+  };
+  anim = requestAnimationFrame(step);
+};
+
+const all = L.latLngBounds([[56.3,103.0],[72.4,137.6]]);
+const fit = () => map.fitBounds(all, {paddingTopLeft: [window.innerWidth > 640 ? 410 : 10, 20], paddingBottomRight: [20, window.innerWidth > 640 ? 20 : window.innerHeight * .48]});
 fit();
-document.getElementById('bFit').onclick = fit;
-const bSat = document.getElementById('bSat'), bLbl = document.getElementById('bLbl');
-bSat.onclick = () => { if (map.hasLayer(sat)) { map.removeLayer(sat); topo.addTo(map).bringToBack(); bSat.textContent = 'Рельеф'; } else { map.removeLayer(topo); sat.addTo(map).bringToBack(); bSat.textContent = 'Спутник'; } };
-bLbl.onclick = () => { if (map.hasLayer(ref)) { map.removeLayer(ref); bLbl.classList.remove('on'); } else { ref.addTo(map); bLbl.classList.add('on'); } };
+$('bFit').onclick = fit;
+$('bSat').onclick = () => { if (map.hasLayer(sat)) { map.removeLayer(sat); topo.addTo(map).bringToBack(); $('bSat').textContent = 'Рельеф'; } else { map.removeLayer(topo); sat.addTo(map).bringToBack(); $('bSat').textContent = 'Спутник'; } };
+$('bLbl').onclick = () => { if (map.hasLayer(ref)) { map.removeLayer(ref); $('bLbl').classList.remove('on'); } else { ref.addTo(map); $('bLbl').classList.add('on'); } };
+update();
+loadRivers();
 }
 </script>
 </body>
