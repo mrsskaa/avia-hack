@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Северный завоз: концепция</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@500;700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: разбор для команды, плотный и спокойный
+   IDEA навигационный календарь и лоцманская карта реки: сроки задаёт вода
+   PICTURE календарь окон доставки на год с отметкой раннего сигнала и момента срыва
+   COLOUR белый, речная глубина #0e4d64, лёд #d6ecf2, буйковый красный #e0442c
+   TYPE Onest 800 + Inter
+   LAYOUT полоса заголовка, календарь во всю ширину; ниже маршрут, цепочка, факты, решения; на телефоне всё в колонку */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1a21);--ink:light-dark(#0b1c24,#e6f1f4);--soft:light-dark(#4b5f68,#9fb4bc);--deep:light-dark(#0e4d64,#0f3a4a);--ice:light-dark(#d6ecf2,#16323d);--line:light-dark(#c9dbe1,#24434f);--red:light-dark(#e0442c,#ff6a4f);--card:light-dark(#f3f9fb,#10252e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Onest,Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h2{font-size:clamp(24px,3vw,32px);text-wrap:balance;margin-bottom:14px}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--soft);font-size:17px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--deep);color:#fff}
+.top h1{font-size:clamp(32px,4.6vw,52px);max-width:20ch}
+.top .lead{color:#cfe6ee;margin-top:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px 28px;margin-top:26px}
+.stat b{display:block;font:800 clamp(28px,3.4vw,40px)/1 Onest,sans-serif;white-space:nowrap}
+.stat span{color:#cfe6ee;font-size:14px}
+</style>
+<header class="band top"><div class="wrap">
+<h1>Северный завоз: груз успевает только в окно, которое открывает вода</h1>
+<p class="lead">Разбор проблемы для команды хакатона: как устроен завоз, где он рвётся и где место нашему модулю ФГИС. Цифры — из материалов кейса.</p>
+<div class="stats">
+<div class="stat"><b>2,9 тыс.</b><span>посёлков в 170 муниципалитетах, 19 регионов</span></div>
+<div class="stat"><b>2,1 млн</b><span>человек живут на этих территориях</span></div>
+<div class="stat"><b>≈4 млн т</b><span>грузов в год</span></div>
+<div class="stat"><b>&gt;200 млрд ₽</b><span>стоимость грузов в год</span></div>
+</div>
+</div></header>
+
+<style>
+.cal{margin-top:8px}
+.months,.crow{display:grid;grid-template-columns:clamp(110px,22%,230px) minmax(0,1fr);gap:12px;align-items:center}
+.mgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));font-size:13px;color:var(--soft)}
+.mgrid span{border-left:1px solid var(--line);padding-left:4px;white-space:nowrap;overflow:hidden}
+.crow{padding:10px 0;border-top:1px solid var(--line)}
+.crow .nm{font-weight:600;line-height:1.25}
+.crow .nm small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+.track{position:relative;height:34px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/12 - 1px),var(--line) calc(100%/12 - 1px) calc(100%/12))}
+.bar{position:absolute;top:5px;height:24px;border-radius:5px;background:var(--deep)}
+.bar.thin{top:13px;height:8px;background:var(--soft);opacity:.6}
+.bar.risk{background:repeating-linear-gradient(135deg,var(--red) 0 6px,transparent 6px 11px);border:1.5px solid var(--red)}
+.mk{position:absolute;top:-6px;bottom:-6px;width:0;border-left:2px dashed var(--red);z-index:2}
+.calwrap{position:relative}
+.marks{display:grid;grid-template-columns:clamp(110px,22%,230px) minmax(0,1fr);gap:12px;margin-top:14px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:var(--soft)}
+.legend i{display:inline-block;width:22px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px 28px;margin-top:22px}
+.note{border-left:3px solid var(--red);padding:2px 0 2px 12px;border-radius:0}
+.note b{display:block}
+@media(max-width:600px){.months,.crow,.marks{grid-template-columns:minmax(0,1fr)}.months>div:first-child,.marks>div:first-child{display:none}.mgrid span:nth-child(even){color:transparent}}
+</style>
+<section class="band"><div class="wrap">
+<h2>Сроки задаёт физика, а не договор</h2>
+<p class="lead">Окна доставки по способам на один год завоза, от мая до апреля. Самое короткое окно — у малых рек: груз должен пройти по высокой воде, пока глубина на перекатах больше осадки судна.</p>
+<div class="cal" id="cal">
+<div class="months"><div></div><div class="mgrid" id="mg"></div></div>
+<div id="rows"></div>
+</div>
+<div class="marks"><div></div><div class="legend">
+<span><i style="background:var(--deep)"></i>окно открыто</span>
+<span><i style="background:repeating-linear-gradient(135deg,var(--red) 0 4px,transparent 4px 7px);border:1.5px solid var(--red)"></i>если хватит воды</span>
+<span><i style="background:var(--soft);opacity:.6;height:6px"></i>дорого, малый объём</span>
+<span><i style="border-left:2px dashed var(--red);width:0;height:14px;border-radius:0"></i>ключевые даты</span>
+</div></div>
+<div class="notes">
+<div class="note"><b>1 июля — ранний сигнал</b>По прогнозу уровня видно, что вода уйдёт раньше, чем дойдёт груз. Ещё можно отгрузить раньше, перегрузить на мелкосидящие суда, перенести на зимник.</div>
+<div class="note"><b>Август — срыв по факту</b>Эвенкия, 2026: Нижняя Тунгуска обмелела, последний речной рейс был в конце июля. Остаётся только авиация, цены за месяц выросли на 343%.</div>
+</div>
+<p style="font-size:13px;color:var(--soft);margin-top:14px">Границы окон приблизительные и меняются по годам и рекам.</p>
+</div></section>
+
+<style>
+.alt{background:var(--card)}
+.route{display:flex;flex-wrap:wrap;gap:10px 0;align-items:stretch;margin-top:10px}
+.st{flex:1 1 140px;display:flex;flex-direction:column;position:relative;padding-right:22px}
+.st:not(:last-child)::after{content:"";position:absolute;right:4px;top:22px;border:7px solid transparent;border-left:10px solid var(--deep)}
+.st .dot{height:46px;border-radius:8px;background:var(--deep);color:#fff;display:flex;align-items:center;padding:0 12px;font-weight:600;line-height:1.15;font-size:15px}
+.st.weak .dot{background:var(--red)}
+.st small{display:block;color:var(--soft);font-size:13px;margin-top:6px;line-height:1.35}
+@media(max-width:600px){.st{flex-basis:100%;padding-right:0}.st:not(:last-child)::after{right:auto;left:18px;top:auto;bottom:-14px;border:7px solid transparent;border-top:10px solid var(--deep)}.route{gap:18px}}
+</style>
+<section class="band alt"><div class="wrap">
+<h2>Один маршрут топлива — несколько перевалок</h2>
+<p class="lead">Типичный путь в арктический посёлок Якутии. Красным отмечен участок, где окно короче всего и где срыв проявляется.</p>
+<div class="route" id="route"></div>
+</div></section>
+
+<style>
+.chain{width:100%;border-collapse:collapse;margin-top:6px}
+.chain th,.chain td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.chain th{font-size:14px;color:var(--soft);font-weight:600}
+.chain td:first-child{font-weight:600;white-space:nowrap}
+.chain td:last-child{color:var(--red);font-weight:600}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0;white-space:normal!important}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--soft);font-weight:400}}
+.cascade{margin-top:18px;background:var(--ice);border-radius:10px;padding:16px 18px}
+</style>
+<section class="band"><div class="wrap">
+<h2>Ошибки копятся по цепочке, а проявляются в самом конце</h2>
+<div class="scroll"><table class="chain stack"><thead><tr><th>Этап</th><th>Что происходит</th><th>Где рвётся</th></tr></thead><tbody id="chain"></tbody></table></div>
+<div class="cascade"><b>Каскад.</b> Контракт на месяц позже → поздняя отгрузка → приход на малую реку после спада воды. Причина в начале цепочки, а срыв виден на шестом шаге, когда исправить можно только авиацией.</div>
+</div></section>
+
+<style>
+.facts{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px 40px;align-items:start}
+.hb{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3.4em;gap:8px 12px;align-items:center;font-size:15px}
+.hb .tr{height:22px;background:var(--ice);border-radius:4px;position:relative;overflow:hidden}
+.hb .fl{position:absolute;inset:0 auto 0 0;background:var(--deep);border-radius:4px}
+.hb .fl.low{background:var(--red)}
+.hb b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hb small{grid-column:1/-1;color:var(--soft);font-size:13px;margin:-4px 0 4px}
+@media(max-width:720px){.facts{grid-template-columns:minmax(0,1fr)}.hb{grid-template-columns:minmax(0,1fr) 3.4em}.hb .lbl{grid-column:1/-1}}
+</style>
+<section class="band alt"><div class="wrap">
+<h2>Средний процент выглядит благополучно и скрывает провалы на реках</h2>
+<div class="facts">
+<div><div class="hb" id="hb"></div><p style="font-size:13px;color:var(--soft);margin-top:10px">Доля плана, доставленная до пунктов назначения. Значения по Яне и Индигирке — около 70%.</p></div>
+<div>
+<p><b>Почему не прошли суда.</b> «Сибирский» и «Ленанефть» имеют осадку около 220 см порожнём и до 290 см в грузу. Даже порожние не прошли перекаты на Яне и Индигирке.</p>
+<p><b>Деньги.</b> Долги госпредприятия ЖКХ Якутии перед поставщиками и перевозчиками сорвали ремонты и закупки топлива и запчастей.</p>
+<p><b>Эвенкия.</b> Централизованную авиадоставку не организовали, вопрос субсидий перевозчикам не решили. Возбуждено уголовное дело о халатности.</p>
+</div>
+</div>
+</div></section>
+
+<style>
+.layers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:6px}
+.ly{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--bg)}
+.ly h3{font-size:18px;margin-bottom:8px}
+.ly p{font-size:15px;margin:0 0 10px}
+.ly .fix{font-size:14px;color:var(--soft);border-top:1px solid var(--line);padding-top:10px}
+.ly .sp{display:inline-block;margin-top:8px;font-size:13px;font-weight:600;padding:3px 8px;border-radius:99px;background:var(--ice);white-space:nowrap}
+.ly.ours{border:2px solid var(--red)}
+.ly.ours .sp{background:var(--red);color:#fff}
+@media(max-width:900px){.layers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.layers{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="wrap">
+<h2>Четыре слоя причин, и самый быстрый рычаг — данные</h2>
+<p class="lead">Сверху каждой карточки — корень проблемы, снизу — как её снимают и как быстро это работает.</p>
+<div class="layers" id="layers"></div>
+</div></section>
+
+<style>
+.ours-band{background:var(--deep);color:#fff}
+.ours-band .lead{color:#cfe6ee}
+.levers{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:12px;margin-top:18px}
+.lev{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:14px}
+.lev b{display:block;font-family:Onest,sans-serif;font-size:17px;margin-bottom:4px}
+.lev span{font-size:14px;color:#cfe6ee}
+.take{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px 28px;margin-top:26px;border-top:1px solid rgba(255,255,255,.25);padding-top:20px}
+.take p{color:#e6f3f7;margin:0}
+.take b{color:#fff}
+</style>
+<section class="band ours-band"><div class="wrap">
+<h2>Наш модуль: ранний сигнал в июле открывает дешёвые варианты</h2>
+<p class="lead">Модуль работает на информационном слое, но рычаги у него на всех остальных. Без раннего сигнала все варианты, кроме дорогой экстренной авиации, закрываются.</p>
+<div class="levers">
+<div class="lev"><b>Отгрузить раньше</b><span>пройти малую реку, пока держится высокая вода</span></div>
+<div class="lev"><b>Перегрузить</b><span>на мелкосидящие суда или лихтеры у лимитирующего переката</span></div>
+<div class="lev"><b>Перенести на зимник</b><span>с запасом в посёлке до его открытия</span></div>
+<div class="lev"><b>Плановая авиация</b><span>заказ и субсидия заранее, а не в аварийном режиме</span></div>
+</div>
+<div class="take">
+<p><b>Проблема</b> не в том, что грузы не везут. Срыв виден слишком поздно и на неправильном уровне детализации.</p>
+<p><b>Слабое звено</b> — последняя миля по малым рекам: окно длится недели и зависит от уровня воды.</p>
+<p><b>Ценность модуля</b> — дни заблаговременности и тонны, которые не пришлось везти самолётом.</p>
+<p><b>Заказчик</b> — Минвостокразвития. Пилот — там, где срывы повторяются: Яна, Индигирка, Нижняя Тунгуска.</p>
+</div>
+</div></section>
+
+<script>
+{
+const MON=['май','июн','июл','авг','сен','окт','ноя','дек','янв','фев','мар','апр'];
+const pos=(m,d)=>((m+(d-1)/31)/12*100);
+document.getElementById('mg').innerHTML=MON.map(m=>`<span>${m}</span>`).join('');
+const rows=[
+ {n:'Северный морской путь',s:'лёд, штормы, ледоколы',b:[[2,1,5,31,'']]},
+ {n:'Крупные реки',s:'Лена, Енисей — основной объём',b:[[1,1,5,15,'']]},
+ {n:'Малые арктические реки',s:'Яна, Индигирка, Нижняя Тунгуска',b:[[1,1,2,31,''],[3,1,3,31,'risk']]},
+ {n:'Зимники',s:'зависят от морозов',b:[[7,15,11,15,'']]},
+ {n:'Авиация',s:'круглый год, в разы дороже',b:[[0,1,11,31,'thin']]}
+];
+document.getElementById('rows').innerHTML=rows.map(r=>`<div class="crow"><div class="nm">${r.n}<small>${r.s}</small></div><div class="track">${r.b.map(([m1,d1,m2,d2,c])=>{const l=pos(m1,d1),w=pos(m2,d2+1)-l;return `<div class="bar ${c}" style="left:${l}%;width:${w}%"></div>`}).join('')}<div class="mk" style="left:${pos(2,1)}%"></div><div class="mk" style="left:${pos(3,10)}%"></div></div></div>`).join('');
+
+const route=[
+ ['НПЗ','поставщик топлива',0],
+ ['Железная дорога','вагоны до речной базы',0],
+ ['Речной порт','например, Осетрово на Лене',0],
+ ['Лена','крупная река, длинное окно',0],
+ ['Перевалка','Тикси или устье, лихтеры',0],
+ ['Малая река','Яна: окно — недели',1],
+ ['Посёлок','склад, котельная',0]
+];
+document.getElementById('route').innerHTML=route.map(([a,b,w])=>`<div class="st${w?' weak':''}"><div class="dot">${a}</div><small>${b}</small></div>`).join('');
+
+const chain=[
+ ['1. Потребность','регион считает объёмы','неточный учёт запасов'],
+ ['2. Закупка и деньги','контракты, бюджет, субсидии','поздние контракты, долги'],
+ ['3. Доставка до базы','железная дорога до речного порта','опоздание к открытию окна'],
+ ['4. Река или море','перевозка в окно навигации','маловодье, лёд, шторм'],
+ ['5. Перевалка','порт, рейд, лихтеры','простой, нет нужного флота'],
+ ['6. Последняя миля','малые реки, зимник','окно закрылось — ждать год'],
+ ['7. Приёмка и хранение','склады, котельные','негде хранить запас']
+];
+const H=['Этап','Что происходит','Где рвётся'];
+document.getElementById('chain').innerHTML=chain.map(r=>`<tr>${r.map((c,i)=>`<td data-l="${H[i]}">${c}</td>`).join('')}</tr>`).join('');
+
+const hb=[
+ ['Якутия, все грузы, 2026',93,0],
+ ['Якутия, топливо, 2026',85,0,'446,5 из 523 тыс. т'],
+ ['Яна и Индигирка, 2026',70,1],
+ ['Речные поставки, 2025',83.6,0],
+ ['Морские поставки, 2025',60,1],
+ ['Наливные грузы, 2025',32.9,1]
+];
+document.getElementById('hb').innerHTML=hb.map(([l,v,low,s])=>`<span class="lbl">${l}</span><div class="tr"><div class="fl${low?' low':''}" style="width:${v}%"></div></div><b>${String(v).replace('.',',')}%</b>${s?`<small>${s}</small>`:''}`).join('');
+
+const layers=[
+ ['Природа','Маловодье, ранний ледостав, штормы, нагоны, тёплые зимы для зимников. Повторяющийся риск, и климат делает его чаще.','Прогноз водности и сценарии, а не надежда на средний год','заранее, каждый сезон',0],
+ ['Инфраструктура','Осадка флота не подходит малым рекам, мало мелкосидящих судов, дноуглубления, причалов и складов.','Флот, дноуглубление, склады, запас до следующего окна','годы, дорого',0],
+ ['Деньги и процессы','Бюджетный цикл не совпадает с навигацией, ранние закупки фиксируют ошибку, долги, нет порядка субсидий на манёвр.','Раннее финансирование, прямые контракты, заранее утверждённые субсидии','1–2 сезона',0],
+ ['Координация и данные','Данные разбросаны, мониторинг по факту, отчётность по региону, а не по посёлку и грузу, нет плана Б.','Риск по каждому посёлку заранее, варианты манёвра с ценой — модуль ФГИС','один сезон, дёшево',1]
+];
+document.getElementById('layers').innerHTML=layers.map(([h,p,f,s,o])=>`<div class="ly${o?' ours':''}"><h3>${h}</h3><p>${p}</p><div class="fix">${f}<br><span class="sp">${s}</span></div></div>`).join('');
+}
+</script>
+</body>
+</html>
