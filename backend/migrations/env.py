@@ -2,6 +2,7 @@ from alembic import context
 
 from app.config import Settings
 from app.corridors.models import metadata
+from app.operations import models as _operations_models  # noqa: F401  регистрирует таблицы
 from app.database import create_database_engine
 
 

@@ -15,4 +15,4 @@ COPY migrations ./migrations
 
 USER northway
 EXPOSE 8000
-CMD ["sh", "-c", "alembic upgrade head && python -m app.corridors.load && exec python -m uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "alembic upgrade head && python -m app.corridors.load && python -m app.operations.load && exec python -m uvicorn app.main:app --host 0.0.0.0 --port 8000"]

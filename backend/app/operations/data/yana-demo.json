@@ -1,0 +1,1528 @@
+{
+ "corridor_id": "yana",
+ "timezone": "+09:00",
+ "note": "Синтетические оперативные данные для демо. Всё, что помечено assumption=true, придумано командой и должно быть заменено данными перевозчиков и Росгидромета.",
+ "parameters": [
+  {
+   "key": "keel_clearance",
+   "value": 10,
+   "unit": "cm",
+   "assumption": true,
+   "note": "Минимальный запас под килем сверх осадки"
+  },
+  {
+   "key": "transship_rate",
+   "value": 1600,
+   "unit": "t/day",
+   "assumption": true,
+   "note": "Скорость перевалки с судна на судно"
+  },
+  {
+   "key": "transship_cost",
+   "value": 1500,
+   "unit": "RUB/t",
+   "assumption": true,
+   "note": "Стоимость перевалки одной тонны"
+  },
+  {
+   "key": "stale_after",
+   "value": 7,
+   "unit": "day",
+   "assumption": true,
+   "note": "Через сколько дней без отметок положение груза считается неизвестным"
+  },
+  {
+   "key": "forecast_horizon",
+   "value": 60,
+   "unit": "day",
+   "assumption": true,
+   "note": "Горизонт прогноза глубины"
+  },
+  {
+   "key": "search_step",
+   "value": 1,
+   "unit": "day",
+   "assumption": false,
+   "note": "Шаг перебора дат выхода"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "ust-kut",
+   "name": "Усть-Кут",
+   "kind": "org",
+   "lat": 56.79,
+   "lng": 105.76,
+   "catalog_node_id": "ust-kut",
+   "show": false
+  },
+  {
+   "id": "yakutsk",
+   "name": "Якутск",
+   "kind": "org",
+   "lat": 62.03,
+   "lng": 129.73,
+   "catalog_node_id": "yakutsk",
+   "show": true,
+   "label_left": true
+  },
+  {
+   "id": "bykov-mys",
+   "name": "Быков Мыс",
+   "kind": "port",
+   "lat": 71.96,
+   "lng": 129.11,
+   "catalog_node_id": "bykov-mys",
+   "show": true,
+   "label_left": true
+  },
+  {
+   "id": "yana-gulf",
+   "name": "Янский залив (рейд)",
+   "kind": "port",
+   "lat": 71.66,
+   "lng": 136.72,
+   "catalog_node_id": "yana-gulf",
+   "show": false
+  },
+  {
+   "id": "yana-mouth",
+   "name": "Устье Яны",
+   "kind": "port",
+   "lat": 71.52,
+   "lng": 136.52,
+   "catalog_node_id": "yana-mouth",
+   "show": false
+  },
+  {
+   "id": "nizhneyansk",
+   "name": "Нижнеянск",
+   "kind": "tr",
+   "lat": 71.43,
+   "lng": 136.07,
+   "catalog_node_id": "nizhneyansk",
+   "show": true
+  },
+  {
+   "id": "severny",
+   "name": "Северный",
+   "kind": "tr",
+   "lat": 70.75,
+   "lng": 135.5,
+   "catalog_node_id": "severny",
+   "show": false
+  },
+  {
+   "id": "ust-kuyga",
+   "name": "Усть-Куйга",
+   "kind": "tr",
+   "lat": 70.01,
+   "lng": 135.6,
+   "catalog_node_id": "ust-kuyga",
+   "show": true,
+   "label_left": true
+  },
+  {
+   "id": "batagay",
+   "name": "Батагай",
+   "kind": "dest",
+   "lat": 67.65,
+   "lng": 134.64,
+   "catalog_node_id": null,
+   "show": true,
+   "assumption": true
+  },
+  {
+   "id": "verkhoyansk",
+   "name": "Верхоянск",
+   "kind": "dest",
+   "lat": 67.55,
+   "lng": 133.39,
+   "catalog_node_id": null,
+   "show": true,
+   "label_left": true,
+   "assumption": true
+  },
+  {
+   "id": "deputatsky",
+   "name": "Депутатский",
+   "kind": "dest",
+   "lat": 69.3,
+   "lng": 139.9,
+   "catalog_node_id": null,
+   "show": true,
+   "assumption": true
+  }
+ ],
+ "legs": [
+  {
+   "id": "lena",
+   "name": "Якутск — Быков Мыс",
+   "from": "yakutsk",
+   "to": "bykov-mys",
+   "mode": "river",
+   "segments": [
+    "lower-lena"
+   ],
+   "length_km": 1620,
+   "length_assumption": true,
+   "depth_checked": false,
+   "open_from": "2026-06-01",
+   "open_to": "2026-10-05",
+   "assumption": true,
+   "note": "Глубина нижней Лены для этих судов не лимитирует: допущение демо. Длина и сроки навигации — оценка команды.",
+   "geometry": [
+    [
+     62.03,
+     129.73
+    ],
+    [
+     63.45,
+     129.55
+    ],
+    [
+     63.92,
+     127.47
+    ],
+    [
+     65.3,
+     124.9
+    ],
+    [
+     66.77,
+     123.37
+    ],
+    [
+     68.5,
+     124.3
+    ],
+    [
+     69.92,
+     125.15
+    ],
+    [
+     70.68,
+     127.37
+    ],
+    [
+     71.5,
+     127.3
+    ],
+    [
+     72.29,
+     126.69
+    ],
+    [
+     72.3,
+     127.2
+    ],
+    [
+     72.2,
+     128.0
+    ],
+    [
+     72.05,
+     128.7
+    ],
+    [
+     71.96,
+     129.11
+    ]
+   ]
+  },
+  {
+   "id": "sea",
+   "name": "Быков Мыс — Янский залив",
+   "from": "bykov-mys",
+   "to": "yana-gulf",
+   "mode": "sea",
+   "segments": [
+    "sea-crossing"
+   ],
+   "length_km": 520,
+   "length_assumption": true,
+   "depth_checked": false,
+   "open_from": "2026-07-25",
+   "open_to": "2026-09-30",
+   "assumption": true,
+   "note": "Ледовое окно морского перехода — допущение демо.",
+   "geometry": [
+    [
+     71.96,
+     129.11
+    ],
+    [
+     72.02,
+     130.3
+    ],
+    [
+     71.98,
+     131.8
+    ],
+    [
+     71.85,
+     133.4
+    ],
+    [
+     71.75,
+     134.9
+    ],
+    [
+     71.7,
+     136.2
+    ],
+    [
+     71.66,
+     136.72
+    ]
+   ]
+  },
+  {
+   "id": "bar",
+   "name": "Бар Яны — Нижнеянск",
+   "from": "yana-gulf",
+   "to": "nizhneyansk",
+   "mode": "river",
+   "segments": [
+    "yana-bar",
+    "yana-mouth-nizhneyansk"
+   ],
+   "length_km": 44,
+   "length_assumption": false,
+   "depth_checked": true,
+   "open_from": "2026-07-20",
+   "open_to": "2026-09-30",
+   "assumption": false,
+   "note": "Длина и плановые глубины — распоряжение Росморречфлота АТ-442-р.",
+   "geometry": [
+    [
+     71.66,
+     136.72
+    ],
+    [
+     71.58,
+     136.72
+    ],
+    [
+     71.52,
+     136.52
+    ],
+    [
+     71.43,
+     136.07
+    ]
+   ]
+  },
+  {
+   "id": "yana1",
+   "name": "Нижнеянск — Усть-Куйга",
+   "from": "nizhneyansk",
+   "to": "ust-kuyga",
+   "mode": "river",
+   "segments": [
+    "nizhneyansk-severny",
+    "severny-ust-kuyga"
+   ],
+   "length_km": 324,
+   "length_assumption": false,
+   "depth_checked": true,
+   "open_from": "2026-06-10",
+   "open_to": "2026-09-30",
+   "assumption": false,
+   "note": "Длина и плановые глубины — распоряжение Росморречфлота АТ-442-р.",
+   "geometry": [
+    [
+     71.43,
+     136.07
+    ],
+    [
+     71.1,
+     136.0
+    ],
+    [
+     70.75,
+     135.5
+    ],
+    [
+     70.4,
+     135.45
+    ],
+    [
+     70.01,
+     135.6
+    ]
+   ]
+  },
+  {
+   "id": "yana2",
+   "name": "Усть-Куйга — Батагай",
+   "from": "ust-kuyga",
+   "to": "batagay",
+   "mode": "river",
+   "segments": [],
+   "length_km": 380,
+   "length_assumption": true,
+   "depth_checked": false,
+   "open_from": "2026-06-05",
+   "open_to": "2026-09-25",
+   "assumption": true,
+   "note": "Участка нет в каталоге: глубина не проверяется, длина и сроки — допущение демо.",
+   "geometry": [
+    [
+     70.01,
+     135.6
+    ],
+    [
+     69.4,
+     135.25
+    ],
+    [
+     68.77,
+     134.41
+    ],
+    [
+     68.2,
+     134.6
+    ],
+    [
+     67.65,
+     134.64
+    ]
+   ]
+  },
+  {
+   "id": "yana3",
+   "name": "Батагай — Верхоянск",
+   "from": "batagay",
+   "to": "verkhoyansk",
+   "mode": "river",
+   "segments": [],
+   "length_km": 90,
+   "length_assumption": true,
+   "depth_checked": false,
+   "open_from": "2026-06-05",
+   "open_to": "2026-09-20",
+   "assumption": true,
+   "note": "Участка нет в каталоге: глубина не проверяется — допущение демо.",
+   "geometry": [
+    [
+     67.65,
+     134.64
+    ],
+    [
+     67.62,
+     134.0
+    ],
+    [
+     67.55,
+     133.39
+    ]
+   ]
+  },
+  {
+   "id": "wr-dep",
+   "name": "Зимник Усть-Куйга — Депутатский",
+   "from": "ust-kuyga",
+   "to": "deputatsky",
+   "mode": "winter_road",
+   "segments": [],
+   "length_km": 280,
+   "length_assumption": true,
+   "depth_checked": false,
+   "open_from": "2026-12-20",
+   "open_to": "2027-04-10",
+   "assumption": true,
+   "note": "Сроки и длина зимника — допущение демо.",
+   "geometry": [
+    [
+     70.01,
+     135.6
+    ],
+    [
+     69.8,
+     137.2
+    ],
+    [
+     69.5,
+     138.6
+    ],
+    [
+     69.3,
+     139.9
+    ]
+   ]
+  },
+  {
+   "id": "wr-bat",
+   "name": "Зимник Якутск — Батагай",
+   "from": "yakutsk",
+   "to": "batagay",
+   "mode": "winter_road",
+   "segments": [],
+   "length_km": 1150,
+   "length_assumption": true,
+   "depth_checked": false,
+   "open_from": "2026-12-25",
+   "open_to": "2027-04-01",
+   "assumption": true,
+   "note": "Сроки и длина зимника — допущение демо.",
+   "geometry": [
+    [
+     62.03,
+     129.73
+    ],
+    [
+     63.0,
+     131.6
+    ],
+    [
+     64.4,
+     133.2
+    ],
+    [
+     65.7,
+     134.2
+    ],
+    [
+     66.8,
+     134.8
+    ],
+    [
+     67.65,
+     134.64
+    ]
+   ]
+  },
+  {
+   "id": "air",
+   "name": "Авиарейс Якутск — Батагай",
+   "from": "yakutsk",
+   "to": "batagay",
+   "mode": "air",
+   "segments": [],
+   "length_km": 760,
+   "length_assumption": true,
+   "depth_checked": false,
+   "open_from": null,
+   "open_to": null,
+   "assumption": true,
+   "note": "Расстояние по прямой, округлено.",
+   "geometry": [
+    [
+     62.03,
+     129.73
+    ],
+    [
+     64.9,
+     131.2
+    ],
+    [
+     67.65,
+     134.64
+    ]
+   ]
+  }
+ ],
+ "vessels": [
+  {
+   "id": "lenaneft",
+   "name": "Танкер «Ленанефть»",
+   "kind": "tanker",
+   "cargo": [
+    "fuel"
+   ],
+   "capacity_t": 3200,
+   "draft_empty_cm": 120,
+   "draft_full_cm": 290,
+   "speed_km_day": 260,
+   "day_rate_rub": 1150000,
+   "rate_rub_t_km": null,
+   "legs": [
+    "lena",
+    "sea",
+    "bar"
+   ],
+   "base_node": null,
+   "assumption": true
+  },
+  {
+   "id": "lighters",
+   "name": "Два нефтеналивных лихтера",
+   "kind": "lighter",
+   "cargo": [
+    "fuel"
+   ],
+   "capacity_t": 1400,
+   "draft_empty_cm": 60,
+   "draft_full_cm": 130,
+   "speed_km_day": 120,
+   "day_rate_rub": 380000,
+   "rate_rub_t_km": null,
+   "legs": [
+    "bar"
+   ],
+   "base_node": "yana-gulf",
+   "assumption": true
+  },
+  {
+   "id": "yana-convoy",
+   "name": "Буксир с танкер-баржами",
+   "kind": "barge",
+   "cargo": [
+    "fuel"
+   ],
+   "capacity_t": 3400,
+   "draft_empty_cm": 60,
+   "draft_full_cm": 150,
+   "speed_km_day": 200,
+   "day_rate_rub": 520000,
+   "rate_rub_t_km": null,
+   "legs": [
+    "yana1",
+    "yana2",
+    "yana3"
+   ],
+   "base_node": "nizhneyansk",
+   "assumption": true
+  },
+  {
+   "id": "lensky-1",
+   "name": "Сухогруз «Ленский-1»",
+   "kind": "dry",
+   "cargo": [
+    "general"
+   ],
+   "capacity_t": 900,
+   "draft_empty_cm": 110,
+   "draft_full_cm": 230,
+   "speed_km_day": 240,
+   "day_rate_rub": 640000,
+   "rate_rub_t_km": null,
+   "legs": [
+    "lena",
+    "sea",
+    "bar"
+   ],
+   "base_node": null,
+   "assumption": true
+  },
+  {
+   "id": "deck-barge",
+   "name": "Баржа-площадка с буксиром «Яна-2»",
+   "kind": "barge",
+   "cargo": [
+    "general",
+    "coal"
+   ],
+   "capacity_t": 1500,
+   "draft_empty_cm": 50,
+   "draft_full_cm": 140,
+   "speed_km_day": 180,
+   "day_rate_rub": 430000,
+   "rate_rub_t_km": null,
+   "legs": [
+    "yana1",
+    "yana2"
+   ],
+   "base_node": "nizhneyansk",
+   "assumption": true
+  },
+  {
+   "id": "coal-barges",
+   "name": "Баржи с толкачом",
+   "kind": "barge",
+   "cargo": [
+    "coal"
+   ],
+   "capacity_t": 2100,
+   "draft_empty_cm": 90,
+   "draft_full_cm": 190,
+   "speed_km_day": 160,
+   "day_rate_rub": 610000,
+   "rate_rub_t_km": null,
+   "legs": [
+    "bar",
+    "yana1"
+   ],
+   "base_node": "nizhneyansk",
+   "assumption": true
+  },
+  {
+   "id": "sea-coaster",
+   "name": "Морской сухогруз «Тикси»",
+   "kind": "dry",
+   "cargo": [
+    "coal",
+    "general"
+   ],
+   "capacity_t": 5600,
+   "draft_empty_cm": 150,
+   "draft_full_cm": 340,
+   "speed_km_day": 280,
+   "day_rate_rub": 1400000,
+   "rate_rub_t_km": null,
+   "legs": [
+    "lena",
+    "sea"
+   ],
+   "base_node": null,
+   "assumption": true
+  },
+  {
+   "id": "teplohod",
+   "name": "Теплоход-площадка",
+   "kind": "dry",
+   "cargo": [
+    "general"
+   ],
+   "capacity_t": 600,
+   "draft_empty_cm": 70,
+   "draft_full_cm": 160,
+   "speed_km_day": 220,
+   "day_rate_rub": 360000,
+   "rate_rub_t_km": null,
+   "legs": [
+    "lena",
+    "sea",
+    "bar",
+    "yana1",
+    "yana2",
+    "yana3"
+   ],
+   "base_node": null,
+   "assumption": true
+  },
+  {
+   "id": "tanker-250",
+   "name": "Танкер с осадкой 250 см",
+   "kind": "tanker",
+   "cargo": [
+    "fuel"
+   ],
+   "capacity_t": 1200,
+   "draft_empty_cm": 100,
+   "draft_full_cm": 250,
+   "speed_km_day": 250,
+   "day_rate_rub": 820000,
+   "rate_rub_t_km": null,
+   "legs": [
+    "lena",
+    "sea",
+    "bar"
+   ],
+   "base_node": null,
+   "assumption": true
+  },
+  {
+   "id": "tanker-deck",
+   "name": "Танкер-площадка",
+   "kind": "tanker",
+   "cargo": [
+    "fuel"
+   ],
+   "capacity_t": 800,
+   "draft_empty_cm": 90,
+   "draft_full_cm": 230,
+   "speed_km_day": 250,
+   "day_rate_rub": 700000,
+   "rate_rub_t_km": null,
+   "legs": [
+    "lena",
+    "sea",
+    "bar"
+   ],
+   "base_node": null,
+   "assumption": true
+  },
+  {
+   "id": "trucks",
+   "name": "Автоколонна по зимнику",
+   "kind": "truck",
+   "cargo": [
+    "fuel",
+    "coal",
+    "general"
+   ],
+   "capacity_t": 100000,
+   "draft_empty_cm": null,
+   "draft_full_cm": null,
+   "speed_km_day": 250,
+   "day_rate_rub": null,
+   "rate_rub_t_km": 12,
+   "legs": [
+    "wr-dep",
+    "wr-bat"
+   ],
+   "base_node": null,
+   "assumption": true
+  },
+  {
+   "id": "an-26",
+   "name": "Грузовой рейс Ан-26",
+   "kind": "aircraft",
+   "cargo": [
+    "general"
+   ],
+   "capacity_t": 20,
+   "draft_empty_cm": null,
+   "draft_full_cm": null,
+   "speed_km_day": 1500,
+   "day_rate_rub": null,
+   "rate_rub_t_km": 95,
+   "legs": [
+    "air"
+   ],
+   "base_node": "yakutsk",
+   "assumption": true
+  }
+ ],
+ "bookings": [
+  {
+   "id": "deck-barge-nh011",
+   "vessel_id": "deck-barge",
+   "shipment_id": "NH-011",
+   "starts_on": "2026-08-08",
+   "ends_on": "2026-08-12"
+  }
+ ],
+ "shipments": [
+  {
+   "id": "NH-014",
+   "cargo": "Дизельное топливо для котельных",
+   "cargo_group": "Топливо",
+   "cargo_kind": "fuel",
+   "category": 1,
+   "consignee": "Котельные Батагая",
+   "volume_t": 3200,
+   "origin": "yakutsk",
+   "destination": "batagay",
+   "due_on": "2026-08-28",
+   "stock_note": "Запаса в Батагае хватит примерно до конца января 2027 (допущение демо).",
+   "plan": [
+    {
+     "leg": "lena",
+     "vessel": "lenaneft",
+     "depart_on": "2026-07-22"
+    },
+    {
+     "leg": "sea",
+     "vessel": "lenaneft",
+     "depart_on": "2026-08-18"
+    },
+    {
+     "leg": "bar",
+     "vessel": "lenaneft",
+     "depart_on": null
+    },
+    {
+     "leg": "yana1",
+     "vessel": "yana-convoy",
+     "depart_on": null
+    },
+    {
+     "leg": "yana2",
+     "vessel": "yana-convoy",
+     "depart_on": null
+    }
+   ],
+   "events": [
+    {
+     "id": "nh014-1",
+     "kind": "departed",
+     "leg": "lena",
+     "tonnes": 3200,
+     "occurred_at": "2026-07-22T10:00:00+09:00",
+     "known_at": "2026-07-22T12:00:00+09:00"
+    },
+    {
+     "id": "nh014-2",
+     "kind": "arrived",
+     "leg": "lena",
+     "tonnes": 3200,
+     "occurred_at": "2026-08-03T08:00:00+09:00",
+     "known_at": "2026-08-03T09:00:00+09:00"
+    },
+    {
+     "id": "nh014-3",
+     "kind": "position",
+     "node": "bykov-mys",
+     "tonnes": 3200,
+     "occurred_at": "2026-08-05T06:00:00+09:00",
+     "known_at": "2026-08-05T06:00:00+09:00",
+     "note": "Ожидает морского перехода по плану"
+    }
+   ]
+  },
+  {
+   "id": "NH-011",
+   "cargo": "Стройматериалы",
+   "cargo_group": "Стройматериалы",
+   "cargo_kind": "general",
+   "category": 3,
+   "consignee": "Администрация Усть-Куйги",
+   "volume_t": 860,
+   "origin": "yakutsk",
+   "destination": "ust-kuyga",
+   "due_on": "2026-08-14",
+   "plan": [
+    {
+     "leg": "lena",
+     "vessel": "lensky-1",
+     "depart_on": "2026-07-20"
+    },
+    {
+     "leg": "sea",
+     "vessel": "lensky-1",
+     "depart_on": "2026-08-04"
+    },
+    {
+     "leg": "bar",
+     "vessel": "lensky-1",
+     "depart_on": null
+    },
+    {
+     "leg": "yana1",
+     "vessel": "deck-barge",
+     "depart_on": null
+    }
+   ],
+   "events": [
+    {
+     "id": "nh011-1",
+     "kind": "departed",
+     "leg": "lena",
+     "tonnes": 860,
+     "occurred_at": "2026-07-20T09:00:00+09:00",
+     "known_at": "2026-07-20T11:00:00+09:00"
+    },
+    {
+     "id": "nh011-2",
+     "kind": "arrived",
+     "leg": "lena",
+     "tonnes": 860,
+     "occurred_at": "2026-07-28T18:00:00+09:00",
+     "known_at": "2026-07-28T20:00:00+09:00"
+    },
+    {
+     "id": "nh011-3",
+     "kind": "departed",
+     "leg": "sea",
+     "tonnes": 860,
+     "occurred_at": "2026-08-04T07:00:00+09:00",
+     "known_at": "2026-08-04T08:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "NH-021",
+   "cargo": "Уголь для котельных",
+   "cargo_group": "Уголь",
+   "cargo_kind": "coal",
+   "category": 1,
+   "consignee": "Котельные Депутатского",
+   "volume_t": 5400,
+   "origin": "yakutsk",
+   "destination": "deputatsky",
+   "due_on": "2026-12-31",
+   "plan": [
+    {
+     "leg": "lena",
+     "vessel": "sea-coaster",
+     "depart_on": "2026-07-05"
+    },
+    {
+     "leg": "sea",
+     "vessel": "sea-coaster",
+     "depart_on": null
+    },
+    {
+     "leg": "bar",
+     "vessel": "coal-barges",
+     "depart_on": "2026-07-26"
+    },
+    {
+     "leg": "yana1",
+     "vessel": "coal-barges",
+     "depart_on": null
+    },
+    {
+     "leg": "wr-dep",
+     "vessel": "trucks",
+     "depart_on": "2026-12-20"
+    }
+   ],
+   "events": [
+    {
+     "id": "nh021-1",
+     "kind": "departed",
+     "leg": "lena",
+     "tonnes": 5400,
+     "occurred_at": "2026-07-05T08:00:00+09:00",
+     "known_at": "2026-07-05T10:00:00+09:00"
+    },
+    {
+     "id": "nh021-2",
+     "kind": "arrived",
+     "leg": "lena",
+     "tonnes": 5400,
+     "occurred_at": "2026-07-12T12:00:00+09:00",
+     "known_at": "2026-07-12T14:00:00+09:00"
+    },
+    {
+     "id": "nh021-3",
+     "kind": "departed",
+     "leg": "sea",
+     "tonnes": 5400,
+     "occurred_at": "2026-07-19T06:00:00+09:00",
+     "known_at": "2026-07-19T08:00:00+09:00"
+    },
+    {
+     "id": "nh021-4",
+     "kind": "arrived",
+     "leg": "sea",
+     "tonnes": 5400,
+     "occurred_at": "2026-07-24T10:00:00+09:00",
+     "known_at": "2026-07-24T12:00:00+09:00",
+     "note": "Уголь перегружен на рейде в плавхранилище"
+    },
+    {
+     "id": "nh021-5",
+     "kind": "departed",
+     "leg": "bar",
+     "tonnes": 2100,
+     "occurred_at": "2026-07-26T08:00:00+09:00",
+     "known_at": "2026-07-26T09:00:00+09:00"
+    },
+    {
+     "id": "nh021-6",
+     "kind": "arrived",
+     "leg": "bar",
+     "tonnes": 2100,
+     "occurred_at": "2026-07-26T20:00:00+09:00",
+     "known_at": "2026-07-26T21:00:00+09:00"
+    },
+    {
+     "id": "nh021-7",
+     "kind": "departed",
+     "leg": "yana1",
+     "tonnes": 2100,
+     "occurred_at": "2026-07-27T08:00:00+09:00",
+     "known_at": "2026-07-27T09:00:00+09:00"
+    },
+    {
+     "id": "nh021-8",
+     "kind": "arrived",
+     "leg": "yana1",
+     "tonnes": 2100,
+     "occurred_at": "2026-07-29T20:00:00+09:00",
+     "known_at": "2026-07-30T08:00:00+09:00"
+    },
+    {
+     "id": "nh021-9",
+     "kind": "vessel_unavailable",
+     "vessel": "coal-barges",
+     "occurred_at": "2026-07-30T10:00:00+09:00",
+     "known_at": "2026-07-30T12:00:00+09:00",
+     "until": "2026-10-15",
+     "note": "Порожние баржи не прошли перекат на обратном рейсе и стоят в Усть-Куйге"
+    }
+   ]
+  },
+  {
+   "id": "NH-025",
+   "cargo": "Продукты и товары первой необходимости",
+   "cargo_group": "Продукты",
+   "cargo_kind": "general",
+   "category": 2,
+   "consignee": "Торговая сеть Батагая",
+   "volume_t": 210,
+   "origin": "yakutsk",
+   "destination": "batagay",
+   "due_on": "2026-09-05",
+   "plan": [
+    {
+     "leg": "lena",
+     "vessel": null,
+     "depart_on": "2026-07-24"
+    },
+    {
+     "leg": "sea",
+     "vessel": null,
+     "depart_on": null
+    },
+    {
+     "leg": "bar",
+     "vessel": null,
+     "depart_on": null
+    },
+    {
+     "leg": "yana1",
+     "vessel": null,
+     "depart_on": null
+    },
+    {
+     "leg": "yana2",
+     "vessel": null,
+     "depart_on": null
+    }
+   ],
+   "events": [
+    {
+     "id": "nh025-1",
+     "kind": "departed",
+     "leg": "lena",
+     "tonnes": 210,
+     "occurred_at": "2026-07-24T09:00:00+09:00",
+     "known_at": "2026-07-27T09:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "NH-007",
+   "cargo": "Продукты длительного хранения",
+   "cargo_group": "Продукты",
+   "cargo_kind": "general",
+   "category": 1,
+   "consignee": "Торговая сеть Верхоянска",
+   "volume_t": 420,
+   "origin": "yakutsk",
+   "destination": "verkhoyansk",
+   "due_on": "2026-08-09",
+   "plan": [
+    {
+     "leg": "lena",
+     "vessel": "teplohod",
+     "depart_on": "2026-07-15"
+    },
+    {
+     "leg": "sea",
+     "vessel": "teplohod",
+     "depart_on": "2026-07-27"
+    },
+    {
+     "leg": "bar",
+     "vessel": "teplohod",
+     "depart_on": null
+    },
+    {
+     "leg": "yana1",
+     "vessel": "teplohod",
+     "depart_on": null
+    },
+    {
+     "leg": "yana2",
+     "vessel": "teplohod",
+     "depart_on": null
+    },
+    {
+     "leg": "yana3",
+     "vessel": "teplohod",
+     "depart_on": null
+    }
+   ],
+   "events": [
+    {
+     "id": "nh007-1",
+     "kind": "departed",
+     "leg": "lena",
+     "tonnes": 420,
+     "occurred_at": "2026-07-15T08:00:00+09:00",
+     "known_at": "2026-07-15T09:00:00+09:00"
+    },
+    {
+     "id": "nh007-2",
+     "kind": "arrived",
+     "leg": "lena",
+     "tonnes": 420,
+     "occurred_at": "2026-07-23T10:00:00+09:00",
+     "known_at": "2026-07-23T11:00:00+09:00"
+    },
+    {
+     "id": "nh007-3",
+     "kind": "departed",
+     "leg": "sea",
+     "tonnes": 420,
+     "occurred_at": "2026-07-27T06:00:00+09:00",
+     "known_at": "2026-07-27T07:00:00+09:00"
+    },
+    {
+     "id": "nh007-4",
+     "kind": "arrived",
+     "leg": "sea",
+     "tonnes": 420,
+     "occurred_at": "2026-07-30T06:00:00+09:00",
+     "known_at": "2026-07-30T07:00:00+09:00"
+    },
+    {
+     "id": "nh007-5",
+     "kind": "departed",
+     "leg": "bar",
+     "tonnes": 420,
+     "occurred_at": "2026-07-30T08:00:00+09:00",
+     "known_at": "2026-07-30T09:00:00+09:00"
+    },
+    {
+     "id": "nh007-6",
+     "kind": "arrived",
+     "leg": "bar",
+     "tonnes": 420,
+     "occurred_at": "2026-07-31T06:00:00+09:00",
+     "known_at": "2026-07-31T07:00:00+09:00"
+    },
+    {
+     "id": "nh007-7",
+     "kind": "departed",
+     "leg": "yana1",
+     "tonnes": 420,
+     "occurred_at": "2026-07-31T10:00:00+09:00",
+     "known_at": "2026-07-31T11:00:00+09:00"
+    },
+    {
+     "id": "nh007-8",
+     "kind": "arrived",
+     "leg": "yana1",
+     "tonnes": 420,
+     "occurred_at": "2026-08-02T08:00:00+09:00",
+     "known_at": "2026-08-02T09:00:00+09:00"
+    },
+    {
+     "id": "nh007-9",
+     "kind": "departed",
+     "leg": "yana2",
+     "tonnes": 420,
+     "occurred_at": "2026-08-03T08:00:00+09:00",
+     "known_at": "2026-08-03T09:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "NH-031",
+   "cargo": "Лекарственные препараты",
+   "cargo_group": "Медикаменты",
+   "cargo_kind": "general",
+   "category": 1,
+   "consignee": "Центральная больница Батагая",
+   "volume_t": 18,
+   "origin": "yakutsk",
+   "destination": "batagay",
+   "due_on": "2026-08-08",
+   "plan": [
+    {
+     "leg": "air",
+     "vessel": "an-26",
+     "depart_on": "2026-08-07"
+    }
+   ],
+   "events": [
+    {
+     "id": "nh031-1",
+     "kind": "position",
+     "node": "yakutsk",
+     "tonnes": 18,
+     "occurred_at": "2026-08-05T06:00:00+09:00",
+     "known_at": "2026-08-05T06:00:00+09:00",
+     "note": "Формируется груз"
+    }
+   ]
+  },
+  {
+   "id": "NH-019",
+   "cargo": "Дизельное топливо",
+   "cargo_group": "Топливо",
+   "cargo_kind": "fuel",
+   "category": 1,
+   "consignee": "Нефтебаза Усть-Куйги",
+   "volume_t": 1100,
+   "origin": "yakutsk",
+   "destination": "ust-kuyga",
+   "due_on": "2026-08-03",
+   "plan": [
+    {
+     "leg": "lena",
+     "vessel": "tanker-250",
+     "depart_on": "2026-07-12"
+    },
+    {
+     "leg": "sea",
+     "vessel": "tanker-250",
+     "depart_on": "2026-07-25"
+    },
+    {
+     "leg": "bar",
+     "vessel": "tanker-250",
+     "depart_on": null
+    },
+    {
+     "leg": "yana1",
+     "vessel": "yana-convoy",
+     "depart_on": null
+    }
+   ],
+   "events": [
+    {
+     "id": "nh019-1",
+     "kind": "departed",
+     "leg": "lena",
+     "tonnes": 1100,
+     "occurred_at": "2026-07-12T08:00:00+09:00",
+     "known_at": "2026-07-12T09:00:00+09:00"
+    },
+    {
+     "id": "nh019-2",
+     "kind": "arrived",
+     "leg": "lena",
+     "tonnes": 1100,
+     "occurred_at": "2026-07-19T08:00:00+09:00",
+     "known_at": "2026-07-19T09:00:00+09:00"
+    },
+    {
+     "id": "nh019-3",
+     "kind": "departed",
+     "leg": "sea",
+     "tonnes": 1100,
+     "occurred_at": "2026-07-25T08:00:00+09:00",
+     "known_at": "2026-07-25T09:00:00+09:00"
+    },
+    {
+     "id": "nh019-4",
+     "kind": "arrived",
+     "leg": "sea",
+     "tonnes": 1100,
+     "occurred_at": "2026-07-27T18:00:00+09:00",
+     "known_at": "2026-07-27T19:00:00+09:00"
+    },
+    {
+     "id": "nh019-5",
+     "kind": "departed",
+     "leg": "bar",
+     "tonnes": 1100,
+     "occurred_at": "2026-07-28T06:00:00+09:00",
+     "known_at": "2026-07-28T07:00:00+09:00"
+    },
+    {
+     "id": "nh019-6",
+     "kind": "arrived",
+     "leg": "bar",
+     "tonnes": 1100,
+     "occurred_at": "2026-07-28T20:00:00+09:00",
+     "known_at": "2026-07-28T21:00:00+09:00"
+    },
+    {
+     "id": "nh019-7",
+     "kind": "departed",
+     "leg": "yana1",
+     "tonnes": 1100,
+     "occurred_at": "2026-07-31T06:00:00+09:00",
+     "known_at": "2026-07-31T07:00:00+09:00"
+    },
+    {
+     "id": "nh019-8",
+     "kind": "arrived",
+     "leg": "yana1",
+     "tonnes": 1100,
+     "occurred_at": "2026-08-02T11:00:00+09:00",
+     "known_at": "2026-08-02T11:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "NH-003",
+   "cargo": "Бензин АИ-92",
+   "cargo_group": "Топливо",
+   "cargo_kind": "fuel",
+   "category": 1,
+   "consignee": "АЗС Нижнеянска",
+   "volume_t": 640,
+   "origin": "yakutsk",
+   "destination": "nizhneyansk",
+   "due_on": "2026-07-30",
+   "plan": [
+    {
+     "leg": "lena",
+     "vessel": "tanker-deck",
+     "depart_on": "2026-07-10"
+    },
+    {
+     "leg": "sea",
+     "vessel": "tanker-deck",
+     "depart_on": "2026-07-25"
+    },
+    {
+     "leg": "bar",
+     "vessel": "tanker-deck",
+     "depart_on": null
+    }
+   ],
+   "events": [
+    {
+     "id": "nh003-1",
+     "kind": "departed",
+     "leg": "lena",
+     "tonnes": 640,
+     "occurred_at": "2026-07-10T08:00:00+09:00",
+     "known_at": "2026-07-10T09:00:00+09:00"
+    },
+    {
+     "id": "nh003-2",
+     "kind": "arrived",
+     "leg": "lena",
+     "tonnes": 640,
+     "occurred_at": "2026-07-17T08:00:00+09:00",
+     "known_at": "2026-07-17T09:00:00+09:00"
+    },
+    {
+     "id": "nh003-3",
+     "kind": "departed",
+     "leg": "sea",
+     "tonnes": 640,
+     "occurred_at": "2026-07-25T08:00:00+09:00",
+     "known_at": "2026-07-25T09:00:00+09:00"
+    },
+    {
+     "id": "nh003-4",
+     "kind": "arrived",
+     "leg": "sea",
+     "tonnes": 640,
+     "occurred_at": "2026-07-27T20:00:00+09:00",
+     "known_at": "2026-07-27T21:00:00+09:00"
+    },
+    {
+     "id": "nh003-5",
+     "kind": "departed",
+     "leg": "bar",
+     "tonnes": 640,
+     "occurred_at": "2026-07-28T08:00:00+09:00",
+     "known_at": "2026-07-28T09:00:00+09:00"
+    },
+    {
+     "id": "nh003-6",
+     "kind": "arrived",
+     "leg": "bar",
+     "tonnes": 640,
+     "occurred_at": "2026-07-29T14:00:00+09:00",
+     "known_at": "2026-07-29T14:00:00+09:00"
+    }
+   ]
+  }
+ ],
+ "forecast_series": [
+  {
+   "segment_id": "yana-bar",
+   "metric": "available_depth",
+   "unit": "cm",
+   "assumption": true,
+   "pieces": [
+    {
+     "from": "2026-07-01",
+     "to": "2026-08-31",
+     "anchor": "2026-07-31",
+     "value": 322,
+     "slope": -1.45
+    },
+    {
+     "from": "2026-09-01",
+     "to": "2026-10-15",
+     "anchor": "2026-09-01",
+     "value": 312,
+     "slope": -1.0
+    }
+   ],
+   "noise_cm": 3,
+   "band_base_cm": 4,
+   "band_per_day_cm": 0.6,
+   "missing_observations": [
+    "2026-07-29",
+    "2026-07-30",
+    "2026-08-02"
+   ],
+   "note": "Синтетическая доступная глубина судового хода. Скачок 1 сентября — эффект дноуглубления из АТ-442-р."
+  },
+  {
+   "segment_id": "yana-mouth-nizhneyansk",
+   "metric": "available_depth",
+   "unit": "cm",
+   "assumption": true,
+   "pieces": [
+    {
+     "from": "2026-07-01",
+     "to": "2026-08-31",
+     "anchor": "2026-07-31",
+     "value": 337,
+     "slope": -1.45
+    },
+    {
+     "from": "2026-09-01",
+     "to": "2026-10-15",
+     "anchor": "2026-09-01",
+     "value": 327,
+     "slope": -1.0
+    }
+   ],
+   "noise_cm": 3,
+   "band_base_cm": 4,
+   "band_per_day_cm": 0.6,
+   "missing_observations": [],
+   "note": "Синтетика: устьевой участок на 15 см глубже бара."
+  },
+  {
+   "segment_id": "nizhneyansk-severny",
+   "metric": "available_depth",
+   "unit": "cm",
+   "assumption": true,
+   "pieces": [
+    {
+     "from": "2026-06-10",
+     "to": "2026-10-15",
+     "anchor": "2026-07-31",
+     "value": 196,
+     "slope": -0.55
+    }
+   ],
+   "noise_cm": 2,
+   "band_base_cm": 3,
+   "band_per_day_cm": 0.5,
+   "missing_observations": [],
+   "note": "Синтетическая доступная глубина."
+  },
+  {
+   "segment_id": "severny-ust-kuyga",
+   "metric": "available_depth",
+   "unit": "cm",
+   "assumption": true,
+   "pieces": [
+    {
+     "from": "2026-06-10",
+     "to": "2026-10-15",
+     "anchor": "2026-07-31",
+     "value": 192,
+     "slope": -0.55
+    }
+   ],
+   "noise_cm": 2,
+   "band_base_cm": 3,
+   "band_per_day_cm": 0.5,
+   "missing_observations": [],
+   "note": "Синтетическая доступная глубина."
+  },
+  {
+   "segment_id": "upper-lena",
+   "metric": "water_level",
+   "unit": "cm",
+   "assumption": true,
+   "pieces": [
+    {
+     "from": "2026-06-01",
+     "to": "2026-10-15",
+     "anchor": "2026-07-31",
+     "value": 410,
+     "slope": -2.0
+    }
+   ],
+   "noise_cm": 4,
+   "band_base_cm": 6,
+   "band_per_day_cm": 0.8,
+   "missing_observations": [],
+   "note": "Пример ряда уровня на посту без привязки к глубине участка: расчёт осадки по нему невозможен."
+  }
+ ]
+}

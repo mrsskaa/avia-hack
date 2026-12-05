@@ -9,6 +9,7 @@ from .corridors.router import router as corridors_router
 from .database import create_database_engine
 from .errors import register_error_handlers
 from .health import router as health_router
+from .operations.router import router as operations_router
 
 
 @asynccontextmanager
@@ -30,3 +31,4 @@ app = FastAPI(title="Northway API", lifespan=lifespan)
 register_error_handlers(app)
 app.include_router(health_router)
 app.include_router(corridors_router)
+app.include_router(operations_router)
