@@ -10,6 +10,7 @@ from .corridors.router import router as corridors_router
 from .database import create_database_engine
 from .errors import register_error_handlers
 from .health import router as health_router
+from .ice.router import router as ice_router
 from .operations.router import router as operations_router
 from .risk.router import router as risk_router
 
@@ -36,4 +37,5 @@ app.include_router(health_router)
 app.include_router(corridors_router)
 app.include_router(operations_router)
 app.include_router(risk_router)
+app.include_router(ice_router)
 app.include_router(assistant_router)
