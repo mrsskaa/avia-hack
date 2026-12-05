@@ -1,0 +1,2 @@
+﻿river,river_ru,point,name_ru,lat,lon,kind,rarctic_id,obs_q,era5_lat,era5_lon,glofas_lat,glofas_lon,glofas_mean_jja_1998,obs_ref_jja,snap_method,days,first_date,last_date,q_p20_jul_sep,q_median_aug
+n_tunguska,Нижняя Тунгуска,tura,Тура,64.27,100.27,gauge,6625,1618,64.28822,100.21622,64.325,100.175,3325.3,4387.5,средний наблюдённый июнь–август за все годы,10926,1997-01-01,2026-11-30,368.8,1104.0

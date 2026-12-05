@@ -1,0 +1,32 @@
+{
+  "q_nav_m3s": {
+    "dzhangky": 511.0,
+    "kolymskoye": 2650.0,
+    "tabaga": 7327.0,
+    "tura": 151.0,
+    "ubileinaya": 589.0,
+    "vorontsovo": 1693.0
+  },
+  "horizons": {
+    "14": {
+      "alarm_threshold": 0.23,
+      "lead_median_days": 12.0,
+      "share_warned_ahead": 0.9142857142857143,
+      "persist_lead_median_days": 0.0,
+      "seasons_with_event": 35,
+      "seasons_total": 66,
+      "false_alarm_seasons_without_event": 12,
+      "seasons_without_event": 31
+    },
+    "30": {
+      "alarm_threshold": 0.17,
+      "lead_median_days": 32.0,
+      "share_warned_ahead": 0.9714285714285714,
+      "persist_lead_median_days": 0.0,
+      "seasons_with_event": 35,
+      "seasons_total": 66,
+      "false_alarm_seasons_without_event": 31,
+      "seasons_without_event": 31
+    }
+  }
+}

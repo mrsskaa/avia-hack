@@ -1,0 +1,137 @@
+{
+  "corridor": "Красноярск — Енисей — Туруханск — Нижняя Тунгуска — Тура",
+  "assumption_note": "Поставки, флот и тарифы вымышлены для демонстрации (ТЗ допускает синтетические данные). Гидрология реальная.",
+  "params": {
+    "transit_to_tunguska_mouth_days": {
+      "value": 7,
+      "assumption": true
+    },
+    "transit_tunguska_to_tura_days": {
+      "value": 5,
+      "assumption": true
+    },
+    "prep_days_after_signal": {
+      "value": 5,
+      "assumption": true,
+      "note": "сколько суток нужно, чтобы ускорить отправку"
+    },
+    "max_advance_days": {
+      "value": 21,
+      "assumption": true,
+      "note": "отправку можно сдвинуть раньше не больше чем на 3 недели: груз должен быть закуплен и в порту"
+    }
+  },
+  "tariffs_rub_per_t": {
+    "river": {
+      "value": 18000,
+      "assumption": true
+    },
+    "early_dispatch_premium": {
+      "value": 6000,
+      "assumption": true,
+      "note": "ускорение погрузки, хранение, перестановка флота"
+    },
+    "avia_emergency": {
+      "value": 200000,
+      "assumption": true,
+      "note": "чартер Красноярск — Тура по срочной заявке"
+    },
+    "avia_contracted": {
+      "value": 140000,
+      "assumption": true,
+      "note": "авиадоставка, законтрактованная заранее"
+    },
+    "winter_road": {
+      "value": 35000,
+      "assumption": true,
+      "note": "зимник: уголь и стройматериалы"
+    },
+    "winter_road_unplanned_extra": {
+      "value": 15000,
+      "assumption": true,
+      "note": "надбавка, если зимник не запланирован заранее"
+    }
+  },
+  "shipments": [
+    {
+      "id": "TU-01",
+      "cargo": "Продукты длительного хранения",
+      "category": 1,
+      "tonnes": 650,
+      "planned_departure": "2026-06-24",
+      "assumption": true
+    },
+    {
+      "id": "TU-02",
+      "cargo": "Топливо (ГСМ) для котельной",
+      "category": 1,
+      "tonnes": 1400,
+      "planned_departure": "2026-07-02",
+      "assumption": true
+    },
+    {
+      "id": "TU-03",
+      "cargo": "Продукты, овощи",
+      "category": 1,
+      "tonnes": 420,
+      "planned_departure": "2026-07-14",
+      "assumption": true
+    },
+    {
+      "id": "TU-04",
+      "cargo": "Лекарства и медизделия",
+      "category": 1,
+      "tonnes": 35,
+      "planned_departure": "2026-07-18",
+      "assumption": true
+    },
+    {
+      "id": "TU-05",
+      "cargo": "Продукты, крупы, мука",
+      "category": 1,
+      "tonnes": 560,
+      "planned_departure": "2026-07-24",
+      "assumption": true
+    },
+    {
+      "id": "TU-06",
+      "cargo": "Уголь",
+      "category": 2,
+      "tonnes": 900,
+      "planned_departure": "2026-07-30",
+      "assumption": true
+    },
+    {
+      "id": "TU-07",
+      "cargo": "Стройматериалы",
+      "category": 3,
+      "tonnes": 480,
+      "planned_departure": "2026-08-06",
+      "assumption": true
+    },
+    {
+      "id": "TU-08",
+      "cargo": "Продукты, бытовые товары",
+      "category": 1,
+      "tonnes": 380,
+      "planned_departure": "2026-08-10",
+      "assumption": true
+    }
+  ],
+  "scenarios": {
+    "base": {
+      "label": "Базовый: диспетчер действует по сигналу «внимание»",
+      "signal": "watch",
+      "extra_delay_days": 0,
+      "fleet_flex_share": 0.6,
+      "acceptance": 1.0
+    },
+    "cautious": {
+      "label": "Осторожный: действует только по «тревоге», на неделю позже, флот и исполнение ограничены",
+      "signal": "alarm",
+      "extra_delay_days": 7,
+      "fleet_flex_share": 0.35,
+      "acceptance": 0.7
+    }
+  }
+}
