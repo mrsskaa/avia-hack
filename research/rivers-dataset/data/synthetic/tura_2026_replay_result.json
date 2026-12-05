@@ -1,0 +1,331 @@
+{
+  "model_version": "risk-logit-1.0/until_2025",
+  "q_nav_m3s": 151.0,
+  "peak": "2026-06-08",
+  "closure_fact": "2026-07-27",
+  "watch_day": "2026-06-29",
+  "alarm_day": "2026-07-02",
+  "thresholds": {
+    "p30_watch": 0.17,
+    "p14_alarm": 0.23
+  },
+  "as_is": {
+    "total_rub": 293100000,
+    "rows": [
+      {
+        "id": "TU-01",
+        "cargo": "Продукты длительного хранения",
+        "category": 1,
+        "tonnes": 650,
+        "planned_departure": "2026-06-24",
+        "assumption": true,
+        "mode": "река (по плану)",
+        "cost_rub": 11700000
+      },
+      {
+        "id": "TU-02",
+        "cargo": "Топливо (ГСМ) для котельной",
+        "category": 1,
+        "tonnes": 1400,
+        "planned_departure": "2026-07-02",
+        "assumption": true,
+        "mode": "река (по плану)",
+        "cost_rub": 25200000
+      },
+      {
+        "id": "TU-03",
+        "cargo": "Продукты, овощи",
+        "category": 1,
+        "tonnes": 420,
+        "planned_departure": "2026-07-14",
+        "assumption": true,
+        "mode": "река (по плану)",
+        "cost_rub": 7560000
+      },
+      {
+        "id": "TU-04",
+        "cargo": "Лекарства и медизделия",
+        "category": 1,
+        "tonnes": 35,
+        "planned_departure": "2026-07-18",
+        "assumption": true,
+        "mode": "экстренная авиация",
+        "cost_rub": 7000000
+      },
+      {
+        "id": "TU-05",
+        "cargo": "Продукты, крупы, мука",
+        "category": 1,
+        "tonnes": 560,
+        "planned_departure": "2026-07-24",
+        "assumption": true,
+        "mode": "экстренная авиация",
+        "cost_rub": 112000000
+      },
+      {
+        "id": "TU-06",
+        "cargo": "Уголь",
+        "category": 2,
+        "tonnes": 900,
+        "planned_departure": "2026-07-30",
+        "assumption": true,
+        "mode": "зимник, не запланирован",
+        "cost_rub": 45000000
+      },
+      {
+        "id": "TU-07",
+        "cargo": "Стройматериалы",
+        "category": 3,
+        "tonnes": 480,
+        "planned_departure": "2026-08-06",
+        "assumption": true,
+        "mode": "река (по плану)",
+        "cost_rub": 8640000
+      },
+      {
+        "id": "TU-08",
+        "cargo": "Продукты, бытовые товары",
+        "category": 1,
+        "tonnes": 380,
+        "planned_departure": "2026-08-10",
+        "assumption": true,
+        "mode": "экстренная авиация",
+        "cost_rub": 76000000
+      }
+    ]
+  },
+  "scenarios": {
+    "base": {
+      "label": "Базовый: диспетчер действует по сигналу «внимание»",
+      "action_day": "2026-06-29",
+      "lead_days_to_closure": 28,
+      "total_rub": 106350000,
+      "saved_rub": 186750000,
+      "saved_share": 0.637,
+      "rows": [
+        {
+          "id": "TU-01",
+          "cargo": "Продукты длительного хранения",
+          "category": 1,
+          "tonnes": 650,
+          "planned_departure": "2026-06-24",
+          "assumption": true,
+          "mode": "река (по плану)",
+          "moved_t": 0,
+          "new_departure": null,
+          "cost_rub": 11700000
+        },
+        {
+          "id": "TU-02",
+          "cargo": "Топливо (ГСМ) для котельной",
+          "category": 1,
+          "tonnes": 1400,
+          "planned_departure": "2026-07-02",
+          "assumption": true,
+          "mode": "река (по плану)",
+          "moved_t": 0,
+          "new_departure": null,
+          "cost_rub": 25200000
+        },
+        {
+          "id": "TU-03",
+          "cargo": "Продукты, овощи",
+          "category": 1,
+          "tonnes": 420,
+          "planned_departure": "2026-07-14",
+          "assumption": true,
+          "mode": "река (по плану)",
+          "moved_t": 0,
+          "new_departure": null,
+          "cost_rub": 7560000
+        },
+        {
+          "id": "TU-04",
+          "cargo": "Лекарства и медизделия",
+          "category": 1,
+          "tonnes": 35,
+          "planned_departure": "2026-07-18",
+          "assumption": true,
+          "mode": "река раньше срока + авиация по контракту",
+          "moved_t": 35,
+          "new_departure": "2026-07-04",
+          "cost_rub": 840000
+        },
+        {
+          "id": "TU-05",
+          "cargo": "Продукты, крупы, мука",
+          "category": 1,
+          "tonnes": 560,
+          "planned_departure": "2026-07-24",
+          "assumption": true,
+          "mode": "река раньше срока + авиация по контракту",
+          "moved_t": 560,
+          "new_departure": "2026-07-04",
+          "cost_rub": 13440000
+        },
+        {
+          "id": "TU-08",
+          "cargo": "Продукты, бытовые товары",
+          "category": 1,
+          "tonnes": 380,
+          "planned_departure": "2026-08-10",
+          "assumption": true,
+          "mode": "река раньше срока + авиация по контракту",
+          "moved_t": 380,
+          "new_departure": "2026-08-04",
+          "cost_rub": 9120000
+        },
+        {
+          "id": "TU-06",
+          "cargo": "Уголь",
+          "category": 2,
+          "tonnes": 900,
+          "planned_departure": "2026-07-30",
+          "assumption": true,
+          "mode": "река раньше срока + зимник по плану",
+          "moved_t": 150,
+          "new_departure": "2026-07-09",
+          "cost_rub": 29850000
+        },
+        {
+          "id": "TU-07",
+          "cargo": "Стройматериалы",
+          "category": 3,
+          "tonnes": 480,
+          "planned_departure": "2026-08-06",
+          "assumption": true,
+          "mode": "река (по плану)",
+          "moved_t": 0,
+          "new_departure": null,
+          "cost_rub": 8640000
+        }
+      ]
+    },
+    "cautious": {
+      "label": "Осторожный: действует только по «тревоге», на неделю позже, флот и исполнение ограничены",
+      "action_day": "2026-07-09",
+      "lead_days_to_closure": 18,
+      "total_rub": 181143750,
+      "saved_rub": 111956250,
+      "saved_share": 0.382,
+      "rows": [
+        {
+          "id": "TU-01",
+          "cargo": "Продукты длительного хранения",
+          "category": 1,
+          "tonnes": 650,
+          "planned_departure": "2026-06-24",
+          "assumption": true,
+          "mode": "река (по плану)",
+          "moved_t": 0,
+          "new_departure": null,
+          "cost_rub": 11700000
+        },
+        {
+          "id": "TU-02",
+          "cargo": "Топливо (ГСМ) для котельной",
+          "category": 1,
+          "tonnes": 1400,
+          "planned_departure": "2026-07-02",
+          "assumption": true,
+          "mode": "река (по плану)",
+          "moved_t": 0,
+          "new_departure": null,
+          "cost_rub": 25200000
+        },
+        {
+          "id": "TU-03",
+          "cargo": "Продукты, овощи",
+          "category": 1,
+          "tonnes": 420,
+          "planned_departure": "2026-07-14",
+          "assumption": true,
+          "mode": "река (по плану)",
+          "moved_t": 0,
+          "new_departure": null,
+          "cost_rub": 7560000
+        },
+        {
+          "id": "TU-04",
+          "cargo": "Лекарства и медизделия",
+          "category": 1,
+          "tonnes": 35,
+          "planned_departure": "2026-07-18",
+          "assumption": true,
+          "mode": "река раньше срока + авиация по контракту",
+          "moved_t": 24,
+          "new_departure": "2026-07-14",
+          "cost_rub": 2247000
+        },
+        {
+          "id": "TU-05",
+          "cargo": "Продукты, крупы, мука",
+          "category": 1,
+          "tonnes": 560,
+          "planned_departure": "2026-07-24",
+          "assumption": true,
+          "mode": "река раньше срока + авиация по контракту",
+          "moved_t": 392,
+          "new_departure": "2026-07-14",
+          "cost_rub": 35952000
+        },
+        {
+          "id": "TU-08",
+          "cargo": "Продукты, бытовые товары",
+          "category": 1,
+          "tonnes": 380,
+          "planned_departure": "2026-08-10",
+          "assumption": true,
+          "mode": "река раньше срока + авиация по контракту",
+          "moved_t": 43,
+          "new_departure": "2026-08-04",
+          "cost_rub": 54294750
+        },
+        {
+          "id": "TU-06",
+          "cargo": "Уголь",
+          "category": 2,
+          "tonnes": 900,
+          "planned_departure": "2026-07-30",
+          "assumption": true,
+          "mode": "зимник по плану",
+          "moved_t": 0,
+          "new_departure": null,
+          "cost_rub": 35550000
+        },
+        {
+          "id": "TU-07",
+          "cargo": "Стройматериалы",
+          "category": 3,
+          "tonnes": 480,
+          "planned_departure": "2026-08-06",
+          "assumption": true,
+          "mode": "река (по плану)",
+          "moved_t": 0,
+          "new_departure": null,
+          "cost_rub": 8640000
+        }
+      ]
+    }
+  },
+  "sensitivity": [
+    {
+      "avia_emergency": 120000,
+      "as_is_rub": 215100000,
+      "saved_base": 108750000,
+      "saved_cautious": 66543750
+    },
+    {
+      "avia_emergency": 200000,
+      "as_is_rub": 293100000,
+      "saved_base": 186750000,
+      "saved_cautious": 111956250
+    },
+    {
+      "avia_emergency": 280000,
+      "as_is_rub": 371100000,
+      "saved_base": 264750000,
+      "saved_cautious": 157368750
+    }
+  ]
+}

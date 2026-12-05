@@ -1,0 +1,4 @@
+﻿river,river_ru,year,metric,value,unit,scope,as_of,details,method,source_name,source_url
+lena,Лена,2014,navigable_pct_no_restriction,78.9,%,Усть-Кут — устье р. Ичера,,Ограничение по осадке 11.08–10.09.2014 = 31 сут,(147 − 31) / 147; окно 22 мая — 15 октября (типовое для Лены),Минтранс России,https://mintrans.gov.ru/file/400133
+lena,Лена,2015,navigable_pct_no_restriction,56.5,%,от г. Киренск,,Ограничение 13.08–22.10.2015; внутри окна — 64 сут,(147 − 64) / 147; начало — дата распоряжения АЛБ,Гарант,https://www.garant.ru/products/ipo/prime/doc/71074174/
+lena,Лена,2016,navigable_pct_no_restriction,23.1,%,Киренск — перекат Ново-Ичерский,,Ограничение 25.06–22.10.2016; внутри окна — 113 сут,(147 − 113) / 147; начало — дата распоряжения АЛБ,Гарант,https://www.garant.ru/products/ipo/prime/doc/71368368/
