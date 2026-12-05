@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from .assistant.router import router as assistant_router
 from .config import Settings
 from .corridors.router import router as corridors_router
 from .database import create_database_engine
@@ -22,6 +23,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     engine = create_database_engine(settings)
     app.state.engine = engine
+    app.state.settings = settings
     try:
         yield
     finally:
@@ -34,3 +36,4 @@ app.include_router(health_router)
 app.include_router(corridors_router)
 app.include_router(operations_router)
 app.include_router(risk_router)
+app.include_router(assistant_router)
