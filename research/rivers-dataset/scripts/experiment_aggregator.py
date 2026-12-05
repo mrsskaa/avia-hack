@@ -89,6 +89,30 @@ def main() -> None:
         D["a_w"], D["a_i"] = (D.p_w >= THR_W[h]).astype(int), (D.p_i >= THR_I[h]).astype(int)
         D["a_or"] = ((D.a_w + D.a_i) > 0).astype(int)
         J[h] = D
+        D.to_csv(OUT / f"aggregator_predictions_h{h}.csv", index=False, float_format="%.4g")
+        # честный порог: для года Y подбирается только на годах до Y (по прогнозам «вслепую»)
+        D["year"] = D.date.dt.year
+        nested = []
+        for ty in range(2012, 2025):
+            past, cur = D[D.year < ty], D[D.year == ty].copy()
+            if cur.empty or past.y_any.nunique() < 2:
+                continue
+            thr = M.best_threshold(past.y_any.to_numpy(), past.p_comb.to_numpy())
+            cur["a_nested"] = (cur.p_comb >= thr).astype(float)
+            cur["thr"] = thr
+            nested.append(cur)
+        Nn = pd.concat(nested)
+        for grp, sub in (("основные посты", Nn[Nn.point.isin(MAIN)]), ("все 7 постов", Nn)):
+            y = sub.y_any.to_numpy()
+            sc_n = M.scores(y, sub.a_nested.to_numpy(), 0.5, prob=False)
+            sc_w = M.scores(y, sub.p_w.to_numpy(), THR_W[h])
+            rows.append({"h": h, "посты": grp, "сигнал": "агрегатор p_окно, честный порог по прошлым годам (2012–2024)",
+                         "доля_событий": round(y.mean(), 3), "ROC_AUC": None, "CSI": round(sc_n["CSI"], 3),
+                         "POD": round(sc_n["POD"], 3), "FAR": round(sc_n["FAR"], 3), "REV_max": round(sc_n["REV_max"], 3),
+                         "порог_медиана": round(float(sub.thr.median()), 2)})
+            rows.append({"h": h, "посты": grp, "сигнал": "только вода, те же годы 2012–2024",
+                         "доля_событий": round(y.mean(), 3), "ROC_AUC": None, "CSI": round(sc_w["CSI"], 3),
+                         "POD": round(sc_w["POD"], 3), "FAR": round(sc_w["FAR"], 3), "REV_max": round(sc_w["REV_max"], 3)})
         for grp, sub in (("основные посты", D[D.point.isin(MAIN)]), ("все 7 постов", D)):
             y = sub.y_any.to_numpy()
             clim = sub.groupby([sub.point, sub.date.dt.dayofyear]).y_any.transform("mean").to_numpy()  # грубая норма
