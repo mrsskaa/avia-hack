@@ -561,13 +561,15 @@ export function ShipmentCard({ s }: { s: Shipment }) {
       {showVariantsFoot && current && (
         <div className="cd-f">
           <button
-            className="btn btn-primary"
+            className="btn btn-outline"
             disabled={current.base}
             style={current.base ? { opacity: 0.5 } : undefined}
             onClick={() => saveScenario(s)}
           >
-            <Icon name={isSaved ? 'check' : 'save'} />{' '}
-            {isSaved ? 'Сценарий сохранён' : 'Сохранить сценарий'}
+            {isSaved ? 'Сценарий сохранён' : 'Сохранить сценарий'}{' '}
+            <span className="arr">
+              <Icon name={isSaved ? 'check' : 'save'} />
+            </span>
           </button>
           <p className="note" style={{ textAlign: 'center' }}>
             Сохранение не отправляет распоряжения перевозчику и не меняет план
