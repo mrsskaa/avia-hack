@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import re
 from dataclasses import dataclass, field
 
@@ -11,19 +12,27 @@ from .schemas import AskRequest, AskResponse, Change
 from .tools import Evidence, ShipmentTools
 
 MAX_STEPS = 4
+MAX_EVIDENCE = 2
+logger = logging.getLogger(__name__)
 TOPIC = "Я могу объяснить расчёт по этой поставке. Спроси о риске, маршруте или вариантах доставки."
 WHAT_IF_MISSING = "Для пробного расчёта уточни сдвиг в днях, новый объём партии или название судна."
 WHAT_IF = re.compile(r"что\s+(?:будет\s+)?если|\bа\s+если\b|\b(?:сдвинуть|пересч[ие]тать|перенести|заменить|недогруз)\b")
 SCOPE = re.compile(r"постав|груз|риск|вариант|маршрут|судн|барж|рейс|глубин|стоимост|дешев|срок|маловод|прогноз|расч[её]т|синтети|допущен")
+ML_QUESTION = re.compile(r"\b(?:ml|мл)\b|маловод|гидропост|усть[-– ]куйг|джангк|логистическ\w+ регресс")
+RISK_CAUSE = re.compile(r"(?:почему|откуда|из-за чего|причин\w*).*(?:рис[кч]|задерж|опас)|(?:рис[кч]|задерж|опас).*(?:почему|откуда|причин)")
+ASSUMPTIONS_QUESTION = re.compile(r"синтети|допущени|демоданн")
+JSON_FENCE = re.compile(r"```(?:json)?[ \t]*\r?\n(.*?)\r?\n[ \t]*```", re.IGNORECASE | re.DOTALL)
 
-PROMPT = """Ты помощник диспетчера Northway. Отвечай про одну поставку, по-русски, в 2–5 предложениях.
+PROMPT = """Ты помощник диспетчера Northway. Отвечай про одну поставку, по-русски и кратко.
 Пользователь принимает решения. Ты объясняешь расчёт, не изменяешь данные и не обещаешь результат.
 Вызывай инструменты для получения фактов. История диалога нужна только для понимания вопроса,
 она не источник чисел или фактов. Для «что если» обязательно вызови what_if с изменением из вопроса.
 Не придумывай дату, объём, название судна или изменение. Для имени судна можно использовать
 vessel_id из справочника доступных замен в ответе get_calculation. Если параметров нет, попроси уточнить.
 Стоимость null означает «стоимость не оценена». При отсутствии данных выбери утверждение об этом.
-Для объяснения выбери до четырёх evidence_ids из результатов инструментов в нужном порядке.
+Для объяснения выбери до двух evidence_ids из результатов инструментов в нужном порядке.
+На вопрос, почему поставка под риском, сначала используй причину из get_shipment.
+Показатели расхода воды относятся к своему гидропосту, а навигационная глубина — к участку прохода.
 В итоговом сообщении верни только JSON {"evidence_ids":["get_shipment.status"],"intent":"explain"}.
 Допустимые intent: explain, clarify (не хватает параметров пробного расчёта), out_of_scope.
 Для clarify и out_of_scope верни пустой список. Текст и цифры будут подставлены сервером из
@@ -63,6 +72,15 @@ FUNCTIONS = [
 READ_TOOLS = {"get_shipment", "get_calculation", "get_forecast", "get_assumptions"}
 
 
+def parse_json_object(content: str) -> dict:
+    content = content.strip()
+    fenced = JSON_FENCE.fullmatch(content)
+    parsed = json.loads(fenced[1].strip() if fenced else content)
+    if not isinstance(parsed, dict):
+        raise ValueError("Expected object")
+    return parsed
+
+
 def parse_change(question: str, tools: ShipmentTools) -> Change | None:
     """Recognize the demo prompts and explicit values independently of the model."""
     earlier = bool(re.search(r"раньше|ранн|впер[её]д|ускор", question))
@@ -94,6 +112,14 @@ class Turn:
     evidence: dict[str, Evidence] = field(default_factory=dict)
     calls: dict[tuple[str, str], list[str]] = field(default_factory=dict)
 
+    @property
+    def ml_question(self) -> bool:
+        return bool(ML_QUESTION.search(self.question))
+
+    @property
+    def risk_cause_question(self) -> bool:
+        return not self.ml_question and "вариант" not in self.question and bool(RISK_CAUSE.search(self.question))
+
     def invoke(self, name: str, args: dict) -> list[str]:
         if name == "what_if":
             if not self.what_if_requested or set(args) != {"change"}:
@@ -108,6 +134,8 @@ class Turn:
             args = {"change": change}
         elif name not in READ_TOOLS or args:
             raise ValueError("Unknown tool or invalid arguments")
+        if name == "get_forecast":
+            args = {"include_normal": self.ml_question}
         key = (name, repr(args))
         if key not in self.calls:
             items = getattr(self.tools, name)(**args)
@@ -121,8 +149,6 @@ class Turn:
         if chosen:
             facts = [fact for item in chosen for fact in item.facts]
             answer = " ".join(dict.fromkeys(item.text[0].upper() + item.text[1:] for item in chosen))
-            if len(chosen) == 1:
-                answer += " Могу пояснить детали расчёта по этой поставке."
         else:
             facts, answer = [], default
         return AskResponse(
@@ -132,8 +158,18 @@ class Turn:
             mode=mode,
         )
 
-    def assumptions(self) -> list[str]:
-        return self.invoke("get_assumptions", {})
+    def explain(self, ids: list[str], mode: str) -> AskResponse:
+        assumptions = self.invoke("get_assumptions", {})
+        chosen = [key for key in dict.fromkeys(ids) if key not in assumptions]
+        if ASSUMPTIONS_QUESTION.search(self.question) and assumptions:
+            return self.result(assumptions, mode)
+        if self.risk_cause_question and not self.what_if_requested and "get_calculation.calculation_status" not in chosen:
+            chosen = self.invoke("get_shipment", {})[:1]
+        chosen = chosen[:MAX_EVIDENCE]
+        if assumptions:
+            self.evidence["demo_note"] = Evidence("demo_note", "Часть данных синтетическая.")
+            chosen.append("demo_note")
+        return self.result(chosen, mode)
 
     def what_if_ids(self) -> list[str]:
         change = parse_change(self.question, self.tools)
@@ -148,12 +184,23 @@ class Turn:
             except ValidationError:
                 ids = []
             if ids:
-                return self.result(ids + self.assumptions(), "fallback")
+                return self.explain(ids, "fallback")
         if not (SCOPE.search(self.question) or self.what_if_requested):
             return self.result([], "fallback")
-        shipment = self.invoke("get_shipment", {})
+        if self.what_if_requested:
+            return self.result([], "fallback", WHAT_IF_MISSING)
+        if ASSUMPTIONS_QUESTION.search(self.question):
+            ids = self.invoke("get_assumptions", {})
+            return self.result(ids, "fallback", "Для выбранной поставки допущения не указаны.")
+        if self.risk_cause_question:
+            return self.explain(self.invoke("get_shipment", {})[:1], "fallback")
+        if self.ml_question:
+            forecast = self.invoke("get_forecast", {})
+            signal = next((key for key in forecast if ".signal_" in key), "")
+            factors = signal.replace(".signal_", ".factors_")
+            return self.explain([key for key in (signal, factors) if key in forecast], "fallback")
+
         calculation = self.invoke("get_calculation", {})
-        forecast = self.invoke("get_forecast", {})
         status = "get_calculation.calculation_status"
         if status in calculation:
             plan = [status]
@@ -170,16 +217,13 @@ class Turn:
             if not plan:
                 self.evidence["missing_variant"] = Evidence("missing_variant", "В расчёте нет варианта с таким номером.")
                 plan = ["missing_variant"]
-        signal = next((key for key in forecast if ".signal_" in key and not key.endswith("missing")), "")
-        factors = signal.replace(".signal_", ".factors_")
-        risk = [key for key in (signal, factors) if key in forecast] or ["get_forecast.signal_missing"]
-        assumptions = self.assumptions()
-        if self.what_if_requested:
-            self.evidence["clarify_change"] = Evidence("clarify_change", WHAT_IF_MISSING)
-            return self.result(["clarify_change", shipment[0], *assumptions], "fallback")
         if re.search(r"вариант|дешев|стоимост|быстр", self.question):
-            return self.result([*plan, *risk, *assumptions][:5], "fallback")
-        return self.result([shipment[0], *plan[:1], *risk, *assumptions][:5], "fallback")
+            return self.explain(plan, "fallback")
+        if "глубин" in self.question or "прогноз" in self.question:
+            forecast = self.invoke("get_forecast", {})
+            return self.explain([key for key in forecast if ".depth_" in key], "fallback")
+        shipment = self.invoke("get_shipment", {})
+        return self.explain([shipment[0], *plan[:1]], "fallback")
 
 
 class AssistantService:
@@ -196,8 +240,8 @@ class AssistantService:
             try:
                 async with asyncio.timeout(min(self.timeout, 28)):
                     return await self._run(body, Turn(tools, question, what_if))
-            except (TimeoutError, httpx.HTTPError, ValueError, TypeError, KeyError, IndexError):
-                pass
+            except (TimeoutError, httpx.HTTPError, ValueError, TypeError, KeyError, IndexError) as exc:
+                logger.warning("Assistant fallback after %s", type(exc).__name__)
         return await asyncio.to_thread(Turn(tools, question, what_if).fallback)
 
     async def _run(self, body: AskRequest, turn: Turn) -> AskResponse:
@@ -219,9 +263,7 @@ class AssistantService:
                 function = call["function"]
                 name = function["name"]
                 try:
-                    args = json.loads(function.get("arguments") or "{}")
-                    if not isinstance(args, dict):
-                        raise ValueError("Expected object")
+                    args = parse_json_object(function.get("arguments") or "{}")
                     ids = await asyncio.to_thread(turn.invoke, name, args)
                     result = {"evidence": [
                         {"evidence_id": key, "text": turn.evidence[key].text,
@@ -240,14 +282,14 @@ class AssistantService:
 
     @staticmethod
     def _finish(message: dict, turn: Turn) -> AskResponse:
-        parsed = json.loads(message.get("content") or "")
+        parsed = parse_json_object(message.get("content") or "")
         intent, ids = parsed["intent"], parsed["evidence_ids"]
         if not isinstance(ids, list) or len(ids) > 4 or any(not isinstance(key, str) or key not in turn.evidence for key in ids):
             raise ValueError("Unknown evidence")
         if turn.what_if_requested:
             if not any(key.startswith("what_if.") for key in ids):
                 if intent == "clarify" and not ids and parse_change(turn.question, turn.tools) is None:
-                    return turn.result([], "llm", WHAT_IF_MISSING + " Пересчёт относится к выбранной поставке.")
+                    return turn.result([], "llm", WHAT_IF_MISSING)
                 raise ValueError("Missing what-if evidence")
             evidence = [key for key in turn.evidence if key.startswith("what_if.")]
             ids = evidence + [key for key in ids if not key.startswith("what_if.")]
@@ -259,6 +301,4 @@ class AssistantService:
         if turn.tools.calculation["result_status"] == "insufficient_data":
             turn.invoke("get_calculation", {})
             ids = [status, *ids]
-        assumptions = turn.assumptions()
-        ids = [key for key in dict.fromkeys(ids) if key not in assumptions]
-        return turn.result(ids[: 5 - len(assumptions)] + assumptions, "llm")
+        return turn.explain(ids, "llm")

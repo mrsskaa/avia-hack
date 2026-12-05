@@ -49,7 +49,7 @@ def yana():
 def test_llm_calls_forecast_and_uses_only_tool_evidence(yana):
     tools = ShipmentTools(yana, "NH-014", date(2026, 8, 5))
     client = FakeLLM(tool_call("get_forecast"), final("get_forecast.signal_0", invented_answer="999999 ₽"))
-    out = ask(client, tools)
+    out = ask(client, tools, "Что показывает ML-прогноз маловодья?")
     assert out.mode == "llm"
     assert out.tools_used == ["get_forecast", "get_assumptions"]
     assert "999999" not in out.answer
@@ -57,6 +57,37 @@ def test_llm_calls_forecast_and_uses_only_tool_evidence(yana):
     tool_message = client.calls[1][0][-1]
     assert tool_message["role"] == "tool"
     assert "get_forecast.signal_0" in tool_message["content"]
+
+
+@pytest.mark.parametrize("fence", ["", "json"])
+def test_fenced_json_stays_in_llm_mode(yana, fence):
+    content = final("get_shipment.status")["content"]
+    client = FakeLLM(tool_call("get_shipment"), {"content": f"```{fence}\n{content}\n```"})
+    out = ask(client, ShipmentTools(yana, "NH-014", date(2026, 8, 5)))
+    assert out.mode == "llm"
+    assert "292 см" in out.answer
+
+
+def test_risk_answer_uses_local_depth_and_keeps_normal_signal_separate(yana):
+    tools = ShipmentTools(yana, "NH-014", date(2026, 8, 5))
+    client = FakeLLM(tool_call("get_forecast"), final("get_forecast.depth_0"))
+    for engine in (client, None):
+        out = ask(engine, tools)
+        assert "Бар Яны" in out.answer
+        assert "292 см" in out.answer and "300 см" in out.answer
+        assert "Усть-Куйга" not in out.answer and "%" not in out.answer
+        assert out.answer.endswith("Часть данных синтетическая.")
+        assert len(out.answer.split(". ")) == 2
+    explicit = ask(None, tools, "Какой ML-риск маловодья?")
+    assert "на гидропосту" in explicit.answer and "Усть-Куйга" in explicit.answer
+    assert "0,04 %" in explicit.answer
+
+
+def test_variant_dates_and_costs_use_display_format(yana):
+    out = ask(None, ShipmentTools(yana, "NH-014", date(2026, 8, 5)), "Почему этот вариант лучше?")
+    assert "11,5 млн ₽" in out.answer and "15.08" in out.answer
+    assert {"11,5 млн ₽", "15.08", "3 200 т"} <= {fact.value for fact in out.facts}
+    assert "2026-08-15" not in out.answer and "11480000" not in out.answer
 
 
 def test_fabricated_fact_id_forces_fallback(yana):
@@ -80,7 +111,7 @@ def test_no_key_returns_http_200_and_calculates_without_storage(monkeypatch, yan
     payload = out.json()
     assert payload["mode"] == "fallback"
     assert "what_if" in payload["tools_used"]
-    assert "2026-08-25" in {fact["value"] for fact in payload["facts"]}
+    assert "25.08" in {fact["value"] for fact in payload["facts"]}
     assert "0 т" in {fact["value"] for fact in payload["facts"]}
     too_long = http.post("/api/v1/assistant/ask", json={"shipment_id": "NH-014", "question": "а" * 501})
     assert too_long.status_code == 422
@@ -121,7 +152,7 @@ def test_model_cannot_change_requested_delay():
     )
     out = ask(client, tools, "Что если отправить на неделю позже?")
     assert out.mode == "llm"
-    assert "2030-07-09" in {fact.value for fact in out.facts}
+    assert "09.07" in {fact.value for fact in out.facts}
     assert tools.inp.shipment.plan[0].depart_on == date(2030, 7, 2)
 
 
