@@ -194,7 +194,10 @@ class CalcInput:
     parameters: Parameters
     shipments_meta: dict[str, tuple[str, int]] = field(default_factory=dict)
 
+    # Сигналы агрегатора окна (app/window) по речным плечам: вода, а при включённом флаге — вода и лёд.
     low_water_signals: dict[str, dict] = field(default_factory=dict)
+    # Финансовый статус поставки на дату решения (app/finance); None — данных нет.
+    finance: dict | None = None
 
     @property
     def as_of(self) -> date:

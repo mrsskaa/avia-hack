@@ -9,6 +9,12 @@ import { MiniChart } from './MiniChart'
 import { ShipmentAssistant } from './ShipmentAssistant'
 import { StatusBadge } from './StatusBadge'
 
+const CAUSE_RU = {
+  water: 'маловодье',
+  ice: 'ледостав',
+  water_and_ice: 'маловодье и ледостав',
+} as const
+
 function Ring({ frac, color }: { frac: number; color: string }) {
   const r = 26
   const c = 2 * Math.PI * r
@@ -198,7 +204,11 @@ function ForecastTab({ s }: { s: Shipment }) {
   }
   const radar = (
     <div className="blk">
-      <h4>ML-прогноз маловодья</h4>
+      <h4>
+        {forecast.low_water_signals?.some((s) => s.mode === 'water_and_ice')
+          ? 'ML-прогноз окна навигации (вода и лёд)'
+          : 'ML-прогноз маловодья'}
+      </h4>
       {forecast.low_water_signals?.length ? (
         forecast.low_water_signals.map((signal) => (
           <p key={signal.point_id}>
@@ -208,6 +218,7 @@ function ForecastTab({ s }: { s: Shipment }) {
               : signal.level === 'watch'
                 ? 'Внимание'
                 : 'Норма'}
+            {signal.cause ? ` · причина: ${CAUSE_RU[signal.cause]}` : ''}
             <br />
             {signal.horizons
               .map(

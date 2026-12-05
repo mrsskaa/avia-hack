@@ -195,6 +195,9 @@ deploy/                   первый запуск на сервере
 | POST | `/calculations` `{shipment_id, as_of}` | Расчёт. 201 — новый, 200 — те же входы уже считались |
 | GET | `/calculations/{id}` | Сохранённый расчёт с вариантами |
 | GET · POST · DELETE | `/scenarios` | Сохранённые варианты. Повтор возвращает ту же запись |
+| GET | `/risk/forecast?point_id=&as_of=` · `/risk/timeline` | Модель маловодья: вероятность на 14 / 30 сут, уровень, факторы |
+| GET | `/ice/forecast?point_id=&as_of=` · `/ice/timeline` | Модель ледостава (при `ICE_EXPERIMENT_ENABLED=true`) |
+| GET | `/window/forecast?point_id=&as_of=` · `/window/timeline` · `/window/model` | Агрегатор окна: `p_окно = 1 − (1 − p_вода)(1 − p_лёд)`, уровень и причина. При выключенном флаге — модель воды без изменений |
 | GET | `/health` | Проверка API и базы |
 
 

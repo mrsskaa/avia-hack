@@ -94,6 +94,7 @@ def summary(ctx: CorridorContext, shipment_id: str, as_of: date, detail: bool = 
         "due_on": s.due_on,
         "status": st["status"],
         "status_reason": st["reason"],
+        "finance": st.get("finance"),
         "completion_on": ev["completion_on"],
         "problem_leg_id": st["problem_leg"],
         "window_closes_on": st["window_closes_on"],
@@ -232,6 +233,7 @@ def snapshot(inp) -> dict:
             "low_water_signals": inp.low_water_signals,
             "parameters": inp.parameters,
         }
+        | ({"finance": inp.finance} if inp.finance is not None else {})
     )
 
 

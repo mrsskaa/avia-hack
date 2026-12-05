@@ -20,6 +20,7 @@ SHIPMENT_STATUS = {
     "no_data": "данных недостаточно", "on_track": "поставка идёт по плану",
 }
 SIGNAL_LEVEL = {"alarm": "тревога", "watch": "внимание", "normal": "норма"}
+WINDOW_CAUSE = {"water": "маловодье", "ice": "ледостав", "water_and_ice": "маловодье и ледостав"}
 
 
 def display(value, unit: str = "") -> str:
@@ -126,6 +127,9 @@ class ShipmentTools:
                 f"назначение — {data['destination_name']}, срок {facts[1].value}"), facts),
             Evidence("route", statement(f"Маршрут: {route or 'нет данных'}, судно: {data['transport']}")),
         ]
+        finance = data.get("finance")
+        if finance and finance["status"] != "ok":
+            result.append(Evidence("finance", statement(f"{finance['reason']} ({finance['source']})")))
         return result
 
     def get_calculation(self) -> list[Evidence]:
@@ -193,15 +197,19 @@ class ShipmentTools:
         for index, signal in enumerate(data["low_water_signals"]):
             if signal["level"] == "normal" and not include_normal:
                 continue
+            combined = signal.get("mode") == "water_and_ice"
+            what = "Риск закрытия окна" if combined else "Риск маловодья"
             probabilities = [
-                fact(f"Риск маловодья на {h['horizon_days']} суток",
+                fact(f"{what} на {h['horizon_days']} суток",
                      f"{display(Decimal(str(h['probability'])) * 100)} %", source)
                 for h in signal["horizons"]
             ]
             summary = ", ".join(f"{p.label.lower()} — {p.value}" for p in probabilities)
+            model = "По моделям воды и льда (агрегатор)" if combined else "По модели расхода воды"
+            cause = f", причина — {WINDOW_CAUSE[signal['cause']]}" if combined and signal.get("cause") else ""
             result.append(Evidence(f"signal_{index}", statement(
-                f"По модели расхода воды на гидропосту «{signal['name']}»: {summary} "
-                f"(сигнал — {SIGNAL_LEVEL[signal['level']]})"), probabilities))
+                f"{model} на гидропосту «{signal['name']}»: {summary} "
+                f"(сигнал — {SIGNAL_LEVEL[signal['level']]}{cause})"), probabilities))
             horizon = next((h for h in signal["horizons"] if h["alarm"]), signal["horizons"][0])
             factors = ", ".join(f"«{f['label']}» {f['direction']}" for f in horizon["factors"][:3])
             if factors:

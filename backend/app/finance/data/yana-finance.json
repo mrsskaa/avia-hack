@@ -1,0 +1,21 @@
+{
+  "corridor_id": "yana",
+  "source": "Синтетика демо. В продакшене — карточки контрактов и платежей из ЕИС закупок (zakupki.gov.ru) через блок «Интеграции» ФГИС.",
+  "norms": {
+    "contract_to_loading_days": 10,
+    "payment_to_loading_days": 3,
+    "note": "Сколько суток после подписания контракта / поступления оплаты нужно, чтобы груз был готов к отгрузке (допущение демо)."
+  },
+  "shipments": {
+    "NH-003": {"known_on": "2026-06-20", "contract": {"status": "signed", "signed_on": "2026-05-15"}, "payment": {"status": "paid", "paid_on": "2026-06-10"}},
+    "NH-007": {"known_on": "2026-06-20", "contract": {"status": "signed", "signed_on": "2026-05-20"}, "payment": {"status": "paid", "paid_on": "2026-06-15"}},
+    "NH-011": {"known_on": "2026-06-20", "contract": {"status": "signed", "signed_on": "2026-05-28"}, "payment": {"status": "paid", "paid_on": "2026-07-01"}},
+    "NH-014": {"known_on": "2026-06-20", "contract": {"status": "signed", "signed_on": "2026-04-30"}, "payment": {"status": "paid", "paid_on": "2026-06-01"}},
+    "NH-019": {"known_on": "2026-06-20", "contract": {"status": "signed", "signed_on": "2026-05-05"}, "payment": {"status": "paid", "paid_on": "2026-06-05"}},
+    "NH-021": {"known_on": "2026-06-20", "contract": {"status": "signed", "signed_on": "2026-04-25"}, "payment": {"status": "paid", "paid_on": "2026-05-30"}},
+    "NH-025": {"known_on": "2026-06-20", "contract": {"status": "signed", "signed_on": "2026-06-01"}, "payment": {"status": "paid", "paid_on": "2026-06-25"}},
+    "NH-031": {"known_on": "2026-08-03", "contract": {"status": "signed", "signed_on": "2026-07-10"},
+               "payment": {"status": "overdue", "due_on": "2026-08-01", "expected_on": "2026-08-12"},
+               "note": "Предоплата больницы не поступила к сроку; бухгалтерия обещает оплату 12.08 (допущение демо)."}
+  }
+}

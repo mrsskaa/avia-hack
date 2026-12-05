@@ -170,6 +170,9 @@ export interface ApiShipmentForecast {
     level: string
     model_version: string
     horizons: { horizon_days: number; probability: number }[]
+    /** water_only — только модель воды; water_and_ice — агрегатор воды и льда */
+    mode?: 'water_only' | 'water_and_ice'
+    cause?: 'water' | 'ice' | 'water_and_ice' | null
   }[]
   shipment_id: string
   as_of: string
