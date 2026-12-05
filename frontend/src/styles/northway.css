@@ -4224,7 +4224,17 @@ table.tb {
 }
 
 .cd-f .btn-outline {
-  border-width: 2px;
+  border-color: var(--sky);
+  background: var(--sky-2);
+  color: var(--blue-ink);
+}
+.cd-f .btn-outline:hover {
+  background: var(--sky);
+}
+.cd-f .btn-outline .arr {
+  flex-shrink: 0;
+  background: var(--sky);
+  color: var(--blue);
 }
 
 /* ===================== Телефон ===================== */
