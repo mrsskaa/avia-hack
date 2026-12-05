@@ -29,6 +29,7 @@ def fake_get(url):
     if "r-arcticnet" in url:
         hdr = "PointID\tCode\tYear\tJan\tFeb\tMar\tApr\tMay\tJun\tJul\tAug\tSep\tOct\tNov\tDec\tAnnual\n"
         rows = "".join(f"6352\t3861\t{y}\t1\t1\t1\t1\t300\t5000\t2500\t2400\t1500\t200\t40\t8\t0\n" for y in (1997, 1998, 1999))
+        rows += "7264\t49001\t1925.000\t\t\t\t\t\t\t\t25.300\t22.700\t20.600\t18.200\t17.100\t\n"  # формат из Barents_Sea
         return (hdr + rows).encode()
     t = days(q["start_date"][0], q["end_date"][0])
     if "archive-api" in url:
@@ -72,6 +73,7 @@ def main():
     b.time.sleep = lambda s: None
     obs = b.load_rarctic()
     assert obs["6352"][(1998, 6)] == 5000
+    assert obs["7264"][(1925, 8)] == 25.3
     pts = [p for p in b.POINTS if p[0] == "yana"]
     b.build(pts, "1997-01-01", "2000-12-31", obs)
     rd = b.OUT / "rivers" / "yana"

@@ -138,10 +138,18 @@ def load_rarctic():
             c = line.strip("\r").split("\t")
             if len(c) < 15:
                 continue
+            try:
+                pid, year = str(int(float(c[0]))), int(float(c[2]))   # в части файлов год записан как «1925.000»
+            except ValueError:
+                continue
             for m in range(12):
                 v = c[3 + m].strip()
-                if v and float(v) >= 0:
-                    obs.setdefault(c[0], {})[(int(c[2]), m + 1)] = float(v)
+                try:
+                    fv = float(v)
+                except ValueError:
+                    continue
+                if fv >= 0:
+                    obs.setdefault(pid, {})[(year, m + 1)] = fv
     return obs
 
 
