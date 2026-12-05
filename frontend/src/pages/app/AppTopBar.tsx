@@ -4,7 +4,6 @@ import type { IconName } from '@/components/Icon'
 import { useApp } from './appContext'
 import type { DemoState, LoadState, View } from './appContext'
 import { dm } from '@/lib/format'
-import { useTheme } from '@/lib/theme'
 
 const TABS: [View, IconName, string][] = [
   ['map', 'map', 'Оперативная карта'],
@@ -34,8 +33,6 @@ interface Props {
 export function AppTopBar({ menuOpen, onMenu }: Props) {
   const { view, setView, saved, st, demoState, asOf } = useApp()
   const [pillClass, pillText] = pill(st, asOf)
-  const { theme, toggle } = useTheme()
-  const dark = theme === 'dark'
 
   return (
     <header className="top">
@@ -78,22 +75,6 @@ export function AppTopBar({ menuOpen, onMenu }: Props) {
           onClick={() => onMenu(!menuOpen)}
         >
           <Icon name="layers" />
-        </button>
-        <button
-          className={`ibtn theme-tg ${dark ? 'is-dark' : ''}`}
-          aria-label={dark ? 'Светлая тема' : 'Тёмная тема'}
-          title={dark ? 'Светлая тема' : 'Тёмная тема'}
-          onClick={(e) => {
-            const r = e.currentTarget.getBoundingClientRect()
-            toggle({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
-          }}
-        >
-          <span className="tg-sun">
-            <Icon name="sun" />
-          </span>
-          <span className="tg-moon">
-            <Icon name="moon" />
-          </span>
         </button>
       </div>
       <div className="menu" hidden={!menuOpen}>
