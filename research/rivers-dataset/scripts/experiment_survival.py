@@ -128,10 +128,18 @@ def main() -> None:
             results.append({"h": h, "model": name, "ROC_AUC": round(sc["ROC_AUC"], 3), "CSI": round(sc["CSI"], 3),
                             "POD": round(sc["POD"], 3), "FAR": round(sc["FAR"], 3), "REV_max": round(sc["REV_max"], 3),
                             "Brier": round(float(np.mean((p - y) ** 2)), 4), "threshold": thr})
+        # физическая модель: экстраполяция спада ln Q_{t+h} = ln Q_t - k*h, тревога если запас к концу горизонта < 0
+        score = -(P.margin - P.recession_k_per_day * h).to_numpy()
+        warn = (score > 0).astype(float)
+        sc = M.scores(y, warn, 0.5, prob=False)
+        results.append({"h": h, "model": "Физическая модель (спад)", "ROC_AUC": round(roc_auc_score(y, score), 3),
+                        "CSI": round(sc["CSI"], 3), "POD": round(sc["POD"], 3), "FAR": round(sc["FAR"], 3),
+                        "REV_max": round(sc["REV_max"], 3), "Brier": None, "threshold": "запас < 0"})
     R = pd.DataFrame(results)
     print(R.to_string(index=False))
     print(f"\nC-index (время до события, риск = p30): логрегрессия {c_index(T, P.l30.to_numpy()):.3f}, "
-          f"выживаемость {c_index(T, P.s30.to_numpy()):.3f}")
+          f"выживаемость {c_index(T, P.s30.to_numpy()):.3f}, "
+          f"физика {c_index(T, -(P.margin - P.recession_k_per_day * 30).to_numpy()):.3f}")
     print(f"Несогласованность p30 < p14: логрегрессия {(P.l30 < P.l14).mean():.1%}, выживаемость {(P.s30 < P.s14).mean():.1%}")
     R.to_csv(M.OUT / "survival_vs_logit.csv", index=False)
 
@@ -144,6 +152,9 @@ def main() -> None:
     thr14 = R[(R.h == 14) & (R.model == "Модель выживаемости")].threshold.iloc[0]
     thr30 = R[(R.h == 30) & (R.model == "Модель выживаемости")].threshold.iloc[0]
     a = tu.date[tu.s14 >= thr14]; w = tu.date[tu.s30 >= thr30]
+    for h in (14, 30):
+        ph = tu.date[(tu.margin - tu.recession_k_per_day * h) < 0]
+        print(f"Тура 2026 (физика, {h} сут): первый сигнал {ph.iloc[0].date() if len(ph) else None}")
     print(f"\nТура 2026 (выживаемость): «внимание» {w.iloc[0].date() if len(w) else None}, «тревога» {a.iloc[0].date() if len(a) else None}")
     for day in ("2026-06-29", "2026-07-02", "2026-07-10"):
         i = np.where(tu.date == pd.Timestamp(day))[0][0]
