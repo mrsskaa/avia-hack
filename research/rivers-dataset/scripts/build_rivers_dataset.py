@@ -421,6 +421,7 @@ def main():
     ap.add_argument("--end", default=(dt.date.today() - dt.timedelta(days=7)).isoformat())
     ap.add_argument("--part", default="1/1", help="k/n — обработать k-ю часть рек из n")
     ap.add_argument("--rivers", default="", help="через запятую: lena,yana,…")
+    ap.add_argument("--points", default="", help="через запятую: только эти точки (например ubileinaya,tabaga)")
     ap.add_argument("--only-build", action="store_true", help="не скачивать, собрать из кэша")
     a = ap.parse_args()
     RAW.mkdir(parents=True, exist_ok=True)
@@ -431,6 +432,9 @@ def main():
     if a.rivers:
         keep = set(a.rivers.split(","))
         pts = [p for p in pts if p[0] in keep]
+    if a.points:
+        keepp = set(a.points.split(","))
+        pts = [p for p in POINTS if p[2] in keepp]
     global OFFLINE
     OFFLINE = a.only_build
     print(f"Рек: {len({p[0] for p in pts})}, точек: {len(pts)}; период {a.start} — {a.end}")
