@@ -308,6 +308,7 @@ export function paint(handle: MapHandle, o: PaintOptions = {}): void {
         ? L.latLngBounds(selPts)
         : L.latLngBounds(geo.bounds)
     const pad = o.pad ?? { tl: [24, 24], br: [24, 24] }
+    map.invalidateSize({ pan: false })
     const size = map.getSize()
     if (!size.x || !size.y) return
     // Панели превью сжимаются на мобильных устройствах вместе с картой.

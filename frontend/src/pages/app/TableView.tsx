@@ -136,19 +136,25 @@ export function TableView() {
                 }}
               >
                 <td className="id">{s.id}</td>
-                <td>
+                <td className="cg">
                   {s.cargo}
                   <small>{s.cat}-я категория</small>
                 </td>
-                <td className="tnum">{fmt(s.v)} т</td>
-                <td>{s.toName}</td>
-                <td>
+                <td className="tnum" data-label="Объём">
+                  {fmt(s.v)} т
+                </td>
+                <td data-label="Куда">{s.toName}</td>
+                <td data-label="Транспорт">
                   {s.mode}
                   <small>{s.tr}</small>
                 </td>
-                <td className="tnum">{s.plan}</td>
-                <td className="tnum">{s.fc}</td>
-                <td>
+                <td className="tnum" data-label="План">
+                  {s.plan}
+                </td>
+                <td className="tnum" data-label="Прогноз">
+                  {s.fc}
+                </td>
+                <td className="st">
                   <StatusBadge status={s.st} />
                 </td>
               </tr>

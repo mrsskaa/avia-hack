@@ -86,7 +86,7 @@ export function ShipmentAssistant({
           <Icon name="agent" />
         </span>
         <span className="agent-tx">
-          <b>Спросить Northway</b>
+          <b>Спросить агента</b>
           <small>ИИ-помощник объяснит расчёт по поставке</small>
         </span>
         <span className="agent-chev" aria-hidden="true">
