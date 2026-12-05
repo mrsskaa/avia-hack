@@ -123,6 +123,17 @@ def test_forecast_endpoints(client):
     assert none["segments"] == []
 
 
+def test_assistant_does_not_store_calculations_or_scenarios(client):
+    before = count("calculations"), count("scenarios")
+    response = client.post("/api/v1/assistant/ask", json={
+        "shipment_id": "NH-014", "question": "Что если отправить на неделю позже?",
+    })
+    assert response.status_code == 200
+    assert response.json()["mode"] == "fallback"
+    assert "what_if" in response.json()["tools_used"]
+    assert before == (count("calculations"), count("scenarios"))
+
+
 def test_parallel_calculations_create_one_result(client):
     from concurrent.futures import ThreadPoolExecutor
 

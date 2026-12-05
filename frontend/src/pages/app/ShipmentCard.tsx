@@ -6,6 +6,7 @@ import { daysBetween, dm, fmt, mln } from '@/lib/format'
 import { useApp } from './appContext'
 import type { PanelTab } from './appContext'
 import { MiniChart } from './MiniChart'
+import { ShipmentAssistant } from './ShipmentAssistant'
 import { StatusBadge } from './StatusBadge'
 
 function Ring({ frac, color }: { frac: number; color: string }) {
@@ -475,6 +476,7 @@ export function ShipmentCard({ s }: { s: Shipment }) {
     saveScenario,
     calc,
     variants,
+    asOf,
   } = useApp()
   const attention = s.st === 'risk' || s.st === 'delayed'
   const current = currentVariant(s)
@@ -519,10 +521,19 @@ export function ShipmentCard({ s }: { s: Shipment }) {
           </button>
         ))}
       </div>
-      <div className="cd-b flip" key={`${s.id}|${ptab}`}>
-        {ptab === 'card' && <SupplyTab s={s} />}
-        {ptab === 'fc' && <ForecastTab s={s} />}
-        {ptab === 'vars' && <VariantsTab s={s} />}
+      <div className="cd-b">
+        <div className="flip shipment-tab-content" key={`${s.id}|${ptab}`}>
+          {ptab === 'card' && <SupplyTab s={s} />}
+          {ptab === 'fc' && <ForecastTab s={s} />}
+          {ptab === 'vars' && <VariantsTab s={s} />}
+        </div>
+        <ShipmentAssistant
+          key={`${s.id}|${asOf}`}
+          shipmentId={s.id}
+          asOf={asOf}
+          calculationId={calc?.shipment_id === s.id && calc.as_of === asOf ? calc.id : null}
+          variantId={current?.id}
+        />
       </div>
       {ptab === 'card' && attention && (
         <div className="cd-f">

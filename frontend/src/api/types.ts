@@ -209,3 +209,14 @@ export interface ApiScenario {
   name: string
   created_at: string
 }
+export interface ApiAssistantMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface ApiAssistantAnswer {
+  answer: string
+  facts: { label: string; value: string; source: string }[]
+  tools_used: string[]
+  mode: 'llm' | 'fallback'
+}

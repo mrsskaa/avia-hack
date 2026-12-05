@@ -1,4 +1,6 @@
 import type {
+  ApiAssistantAnswer,
+  ApiAssistantMessage,
   ApiCalculation,
   ApiForecast,
   ApiNetwork,
@@ -88,6 +90,22 @@ export const api = {
     }),
   calculation: (id: string, signal?: AbortSignal) =>
     request<ApiCalculation>(`/api/v1/calculations/${id}`, { signal }),
+  askAssistant: (
+    input: {
+      shipment_id: string
+      question: string
+      calculation_id: string | null
+      history: ApiAssistantMessage[]
+    },
+    asOf: string,
+    variantId?: string,
+    signal?: AbortSignal,
+  ) =>
+    request<ApiAssistantAnswer>(
+      '/api/v1/assistant/ask' +
+        q({ as_of: asOf, ...(variantId ? { variant_id: variantId } : {}) }),
+      { method: 'POST', body: JSON.stringify(input), signal },
+    ),
   scenarios: (signal?: AbortSignal) =>
     request<ApiScenario[]>('/api/v1/scenarios', { signal }),
   saveScenario: (calculationId: string, variantId: string) =>
