@@ -36,6 +36,8 @@ export function MapView() {
   const [map, setMap] = useState<L.Map | null>(null)
   const [chipsOpen, setChipsOpen] = useState(false)
   const [refit, setRefit] = useState(0)
+  const [leftOpen, setLeftOpen] = useState(true)
+  const [dockOpen, setDockOpen] = useState(true)
   const shown = view === 'map'
   const variant = shipment ? currentVariant(shipment) : undefined
   const alt =
@@ -65,45 +67,77 @@ export function MapView() {
     fly: true,
     pad: narrow
       ? { tl: [20, 80], br: [20, window.innerHeight * 0.46] }
-      : { tl: [390, 100], br: [sel ? 470 : 40, 160] },
+      : {
+          tl: [leftOpen ? 390 : 40, 100],
+          br: [sel ? 470 : 40, dockOpen ? 160 : 40],
+        },
   }
 
   return (
-    <div className="view" hidden={!shown}>
+    <div
+      className={`view ${leftOpen ? '' : 'left-off'} ${dockOpen ? '' : 'dock-off'}`}
+      hidden={!shown}
+    >
       <div className="map-full">
         <RouteMap
           options={options}
-          fitKey={`${sel ?? 'all'}:${refit}:${geo ? 1 : 0}`}
+          fitKey={`${sel ?? 'all'}:${refit}:${geo ? 1 : 0}:${leftOpen}:${dockOpen}`}
           role="application"
           label="Карта бассейна Яны с поставками"
           onMap={setMap}
         />
       </div>
       <KpiBar />
-      <ShipmentList chipsOpen={chipsOpen} onChips={setChipsOpen} />
+      {leftOpen && (
+        <ShipmentList
+          chipsOpen={chipsOpen}
+          onChips={setChipsOpen}
+          onCollapse={() => setLeftOpen(false)}
+        />
+      )}
       <aside
         className={`fp p-right ${shipment ? '' : 'off'}`}
         aria-label="Карточка поставки"
       >
         {shipment && <ShipmentCard s={shipment} />}
       </aside>
-      <ul
-        className={`legend-strip ${sel ? '' : 'wide'}`}
-        aria-label="Обозначения"
-      >
-        <li>
-          <span className="lgl"></span>Плановый маршрут
-        </li>
-        <li>
-          <span className="lgl alt"></span>Модельный вариант
-        </li>
-        <li>
-          <span className="lgl bad"></span>Проблемный участок
-        </li>
-        <li>
-          <span className="lgl win"></span>Зимник
-        </li>
-      </ul>
+      <div className="fp legend-fp" tabIndex={0} aria-label="Обозначения">
+        <h4>
+          Обозначения <Icon name="info" />
+        </h4>
+        <ul>
+          <li>
+            <span className="lgl"></span>Плановый маршрут
+          </li>
+          <li>
+            <span className="lgl alt"></span>Модельный вариант
+          </li>
+          <li>
+            <span className="lgl bad"></span>Проблемный участок
+          </li>
+          <li>
+            <span className="lgl win"></span>Зимник
+          </li>
+        </ul>
+      </div>
+      {!leftOpen && (
+        <button
+          className="fp reopen reopen-left"
+          onClick={() => setLeftOpen(true)}
+        >
+          <Icon name="table" />
+          Поставки <span className="tnum">{visible.length}</span>
+        </button>
+      )}
+      {!dockOpen && (
+        <button
+          className="fp reopen reopen-dock"
+          onClick={() => setDockOpen(true)}
+        >
+          <Icon name="cal" />
+          Дата анализа и глубина
+        </button>
+      )}
       <div className={`fp zoom ${sel ? '' : 'wide'}`}>
         <button aria-label="Приблизить" onClick={() => map?.zoomIn()}>
           <Icon name="plus" />
@@ -118,7 +152,7 @@ export function MapView() {
           <Icon name="target" />
         </button>
       </div>
-      <Dock />
+      {dockOpen && <Dock onCollapse={() => setDockOpen(false)} />}
       <Overlay />
     </div>
   )

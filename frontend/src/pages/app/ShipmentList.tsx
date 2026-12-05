@@ -25,9 +25,10 @@ const count = (all: Shipment[], f: StatusFilter) =>
 interface Props {
   chipsOpen: boolean
   onChips: (open: boolean) => void
+  onCollapse: () => void
 }
 
-export function ShipmentList({ chipsOpen, onChips }: Props) {
+export function ShipmentList({ chipsOpen, onChips, onCollapse }: Props) {
   const {
     filter,
     setFilter,
@@ -147,6 +148,14 @@ export function ShipmentList({ chipsOpen, onChips }: Props) {
               onClick={() => onChips(!chipsOpen)}
             >
               <Icon name="filter" />
+            </button>
+            <button
+              className="ibtn"
+              aria-label="Свернуть список поставок"
+              title="Свернуть"
+              onClick={onCollapse}
+            >
+              <Icon name="left" />
             </button>
           </span>
         </h2>

@@ -1,3 +1,4 @@
+import { Icon } from '@/components/Icon'
 import { dm } from '@/lib/format'
 import { dayToIso, useApp } from './appContext'
 
@@ -6,7 +7,7 @@ const x = (d: number) => (d / MAX_DAY) * 600
 const dayOf = (iso: string) =>
   Math.round((Date.parse(iso) - Date.parse('2026-07-15')) / 86_400_000)
 
-export function Dock() {
+export function Dock({ onCollapse }: { onCollapse: () => void }) {
   const { day, setDay, st, sel, recalc, corridorForecast, forecast } = useApp()
   const series =
     forecast?.segments.find((s) => s.availability === 'ok') ??
@@ -109,6 +110,14 @@ export function Dock() {
         onClick={recalc}
       >
         Пересчитать
+      </button>
+      <button
+        className="ibtn dock-hide"
+        aria-label="Свернуть шкалу дат"
+        title="Свернуть"
+        onClick={onCollapse}
+      >
+        <Icon name="minus" />
       </button>
     </div>
   )
