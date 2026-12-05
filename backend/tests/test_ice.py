@@ -58,9 +58,10 @@ def test_flag_disables_endpoints(monkeypatch):
     from fastapi.testclient import TestClient
 
     from app.main import app
-    client = TestClient(app)
     monkeypatch.setenv("ICE_EXPERIMENT_ENABLED", "false")
-    assert client.get("/api/v1/ice/points").status_code == 404
+    with TestClient(app) as client:
+        assert client.get("/api/v1/ice/points").status_code == 404
     monkeypatch.setenv("ICE_EXPERIMENT_ENABLED", "true")
-    r = client.get("/api/v1/ice/forecast", params={"point_id": "tabaga", "as_of": "2024-10-05"})
-    assert r.status_code == 200 and r.json()["level"] in {"normal", "watch", "alarm"}
+    with TestClient(app) as client:
+        r = client.get("/api/v1/ice/forecast", params={"point_id": "tabaga", "as_of": "2024-10-05"})
+        assert r.status_code == 200 and r.json()["level"] in {"normal", "watch", "alarm"}

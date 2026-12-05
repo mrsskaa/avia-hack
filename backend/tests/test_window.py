@@ -95,18 +95,19 @@ def test_window_endpoints(monkeypatch):
     from fastapi.testclient import TestClient
 
     from app.main import app
-    client = TestClient(app)
     monkeypatch.setenv("ICE_EXPERIMENT_ENABLED", "false")
-    r = client.get("/api/v1/window/forecast", params={"point_id": "tabaga", "as_of": "2025-09-20"})
-    assert r.status_code == 200 and r.json()["mode"] == "water_only"
+    with TestClient(app) as client:
+        r = client.get("/api/v1/window/forecast", params={"point_id": "tabaga", "as_of": "2025-09-20"})
+        assert r.status_code == 200 and r.json()["mode"] == "water_only"
     monkeypatch.setenv("ICE_EXPERIMENT_ENABLED", "true")
-    r = client.get("/api/v1/window/forecast", params={"point_id": "tabaga", "as_of": "2025-09-20"})
-    assert r.status_code == 200 and r.json()["mode"] == "water_and_ice"
-    assert client.get("/api/v1/window/model").json()["thresholds"] == {"14": 0.30, "30": 0.53}
-    tl = client.get("/api/v1/window/timeline", params={"point_id": "tura", "date_from": "2026-08-15", "date_to": "2026-09-15"})
-    assert tl.status_code == 200 and len(tl.json()) == 32
-    assert client.get("/api/v1/window/forecast", params={"point_id": "x", "as_of": "2025-09-20"}).status_code == 404
-    assert client.get("/api/v1/window/scenarios/yana-indigirka-2026").json()["as_is"]["undelivered_by_river_t"] == 56000
+    with TestClient(app) as client:
+        r = client.get("/api/v1/window/forecast", params={"point_id": "tabaga", "as_of": "2025-09-20"})
+        assert r.status_code == 200 and r.json()["mode"] == "water_and_ice"
+        assert client.get("/api/v1/window/model").json()["thresholds"] == {"14": 0.30, "30": 0.53}
+        tl = client.get("/api/v1/window/timeline", params={"point_id": "tura", "date_from": "2026-08-15", "date_to": "2026-09-15"})
+        assert tl.status_code == 200 and len(tl.json()) == 32
+        assert client.get("/api/v1/window/forecast", params={"point_id": "x", "as_of": "2025-09-20"}).status_code == 404
+        assert client.get("/api/v1/window/scenarios/yana-indigirka-2026").json()["as_is"]["undelivered_by_river_t"] == 56000
 
 
 def test_yana_indigirka_2026_replay_matches_live_aggregator_and_real_outcome():
