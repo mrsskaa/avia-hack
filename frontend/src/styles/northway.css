@@ -4327,3 +4327,86 @@ html[data-theme='dark'] body.mode-app .node-ic.org i {
   background: #e9f1f7;
   color: #0c1820;
 }
+html[data-theme='dark'] body.mode-app .node-ic b {
+  color: #e9f1f7;
+  text-shadow:
+    0 0 3px #0c1820,
+    0 0 3px #0c1820,
+    0 0 6px #0c1820;
+}
+html[data-theme='dark'] body.mode-app .node-ic i {
+  background: var(--panel);
+}
+html[data-theme='dark'] body.mode-app path.lf-river {
+  stroke: #2b6d8f;
+}
+html[data-theme='dark'] body.mode-app path.lf-route {
+  stroke: #3aa6d8;
+  stroke-opacity: 0.7;
+}
+html[data-theme='dark'] body.mode-app path.lf-sel {
+  filter: drop-shadow(0 0 4px rgba(0, 180, 251, 0.35));
+}
+html[data-theme='dark'] body.mode-app .hero-stat {
+  background: linear-gradient(
+    135deg,
+    rgba(245, 165, 36, 0.16),
+    rgba(245, 165, 36, 0.06)
+  );
+  box-shadow: inset 0 0 0 1px rgba(245, 165, 36, 0.35);
+}
+html[data-theme='dark'] body.mode-app .hero-stat.bad {
+  background: linear-gradient(
+    135deg,
+    rgba(224, 57, 63, 0.18),
+    rgba(224, 57, 63, 0.06)
+  );
+  box-shadow: inset 0 0 0 1px rgba(224, 57, 63, 0.4);
+}
+html[data-theme='dark'] body.mode-app .hero-stat.ok {
+  background: linear-gradient(
+    135deg,
+    rgba(20, 160, 92, 0.18),
+    rgba(20, 160, 92, 0.06)
+  );
+  box-shadow: inset 0 0 0 1px rgba(20, 160, 92, 0.4);
+}
+html[data-theme='dark'] body.mode-app .hero-stat span {
+  color: #f5b544;
+}
+html[data-theme='dark'] body.mode-app .hero-stat.bad span {
+  color: #ff7b80;
+}
+html[data-theme='dark'] body.mode-app .hero-stat.ok span {
+  color: #4fd391;
+}
+
+/* Помощник — отдельный фиолетовый цвет, чтобы не сливаться с основной кнопкой */
+.agent-btn {
+  background: linear-gradient(120deg, #6b4fe0, #8b6cf2 55%, #b08cff);
+  box-shadow: 0 8px 22px rgba(107, 79, 224, 0.28);
+}
+.agent-btn:focus-visible {
+  outline-color: #cdb8ff;
+}
+.agent-panel {
+  border-color: #d9ccff;
+  background: #f6f2ff;
+}
+.agent-ic.sm,
+.agent-send {
+  background: linear-gradient(135deg, #6b4fe0, #8b6cf2);
+}
+.agent-q {
+  background: #7b5ce8;
+}
+.agent-typing .dots i {
+  background: #7b5ce8;
+}
+html[data-theme='dark'] body.mode-app .agent-btn {
+  box-shadow: 0 8px 22px rgba(107, 79, 224, 0.22);
+}
+html[data-theme='dark'] body.mode-app .agent-panel {
+  border-color: #3b2f6e;
+  background: #17203a;
+}
