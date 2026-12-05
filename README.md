@@ -14,6 +14,30 @@ npm run dev
 
 Нужен Node.js 22.12+ (проект инициализирован на Node.js 26). Локальный адрес Vite: http://localhost:5173.
 
+## Бэкенд
+
+Откройте Docker Desktop и из корня репозитория запустите FastAPI и PostgreSQL.
+
+```sh
+docker compose up --build --wait
+```
+
+- Swagger UI доступен по адресу [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+- [`GET /health`](http://127.0.0.1:8000/health) выполняет `SELECT 1` в PostgreSQL. API возвращает `200`, если запрос выполнился, и `503`, если база недоступна.
+
+Чтобы изменить порт, настройки БД или уровень журналирования, скопируйте `.env.example` в `.env` в корне репозитория. Значения по умолчанию предназначены для локального запуска. PostgreSQL хранит данные в томе Compose. Переменные `POSTGRES_*` задают имя базы и учётные данные при первой инициализации тома.
+
+Для проверки реакции на сбой базы из PowerShell можно выполнить:
+
+```powershell
+docker compose stop db
+curl.exe -i http://127.0.0.1:8000/health
+docker compose up -d --wait db
+curl.exe -i http://127.0.0.1:8000/health
+```
+
+Для просмотра логов используйте `docker compose logs -f api`. Команда `docker compose down` остановит сервисы и сохранит том базы.
+
 ## Структура
 
 ```text
