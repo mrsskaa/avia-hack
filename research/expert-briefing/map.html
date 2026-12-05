@@ -60,12 +60,24 @@ button:hover{filter:brightness(.95)}
 .leaflet-tooltip.lbl:before{display:none}
 .boat{width:22px;height:22px;border-radius:50%;background:#fff;border:5px solid var(--deep);box-shadow:0 0 0 6px rgba(255,255,255,.35)}
 @media (prefers-reduced-motion:no-preference){.boat{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 12px rgba(255,255,255,.12)}}}
+.pnum{width:26px;height:26px;border-radius:50%;color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 0 0 4px rgba(0,0,0,.25)}
+.pnum.bad{background:var(--bad)}.pnum.warn{background:var(--warn);color:#2b1a00}
+@media (prefers-reduced-motion:no-preference){.pnum.bad{animation:ppulse 1.6s ease-in-out infinite}@keyframes ppulse{50%{box-shadow:0 0 0 10px rgba(255,77,58,.25)}}}
+.probs{list-style:none;padding:0;margin:8px 0 0}
+.probs li{margin:0 0 6px}
+.probs button{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:start;width:100%;text-align:left;padding:8px 10px}
+.probs .n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px}
+.probs .n.bad{background:var(--bad)}.probs .n.warn{background:var(--warn);color:#2b1a00}
+.probs small{display:block;color:var(--soft);font-size:12px;margin-top:2px}
+.facts{list-style:none;padding:0;margin:6px 0 0}
+.facts li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:4px 0;border-bottom:1px solid #eef3f5;font-size:13px}
+.facts li b{font-variant-numeric:tabular-nums}
 @media(max-width:640px){.panel{top:auto;bottom:12px;max-height:48%}.clock{bottom:auto;top:60px}}
 </style>
 </head>
 <body>
 <div id="map"></div>
-<div class="top"><button id="bSat" class="on">Спутник</button><button id="bLbl" class="on">Подписи</button><button id="bFit">Весь коридор</button></div>
+<div class="top"><button id="bProb" class="on">Проблемные места</button><button id="bSat" class="on">Спутник</button><button id="bLbl" class="on">Подписи</button><button id="bFit">Весь коридор</button></div>
 <div class="clock" id="clock"></div>
 <div class="panel" id="panel">
   <div class="sec">
@@ -76,6 +88,12 @@ button:hover{filter:brightness(.95)}
       <div class="kpi"><b>72,4%</b><span>угля и нефтепродуктов довезли по Яне в 2026</span></div>
       <div class="kpi"><b>61,3%</b><span>по Индигирке в 2026</span></div>
     </div>
+  </div>
+  <div class="sec" id="probSec">
+    <h2>Проблемные места коридора</h2>
+    <p>Участки, где срывы повторяются. Красный — главные точки срыва, оранжевый — где копятся задержки. Нажмите, чтобы увидеть годы и факты.</p>
+    <ul class="probs" id="probs"></ul>
+    <p class="note">Факты — из таблицы событий датасета «Коридор Яны» (номера E01–E26) и справочника коридора в бэкенде. Подсветка участков — по руслу на карте, приблизительно.</p>
   </div>
   <div class="sec" id="sim">
     <h2>Симулятор рейса</h2>
@@ -102,6 +120,8 @@ button:hover{filter:brightness(.95)}
       <div><span class="sw dash" style="border-color:var(--off)"></span>Навигация закрыта в эту дату</div>
       <div><span class="sw dash" style="border-color:#c9d3d7"></span>Участок не по пути (другой пункт отгрузки)</div>
       <div><span class="sw dash" style="border-color:#fff"></span>Железные дороги БАМ и АЯМ</div>
+      <div><span class="sw" style="border-color:rgba(255,77,58,.45);border-top-width:12px"></span>Проблемное место: главная точка срыва</div>
+      <div><span class="sw" style="border-color:rgba(242,162,39,.45);border-top-width:12px"></span>Проблемное место: копятся задержки</div>
     </div>
     <p class="note" id="src"></p>
     <p class="note">Подложка — снимки Esri World Imagery. Реки — Natural Earth 1:10 млн (русло, не фарватер). Быковская протока и морской переход — схематично. Зона бара Яны — по координатам из приказа Минтранса № 302. Цифры по портам — из справочника research/lena-ports.</p>
@@ -216,6 +236,59 @@ P.forEach(p => {
 });
 $('card').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; const p = P[+b.dataset.i]; map.flyTo(p.ll, 7, {duration: 1}); showCard(p); });
 
+// Проблемные места: факты из таблицы событий датасета и справочника коридора
+map.createPane('problems'); map.getPane('problems').style.zIndex = 440;
+const PROB = [
+  {n: 'Верхняя Лена: Усть-Кут — Витим', sev: 'warn', river: 'lena', a: [56.79,105.76], b: [59.45,112.56],
+    t: 'Маловодье на перекатах (Ново-Ичерский и др.). Суда идут недогруженными, задержка на входе сдвигает весь график вниз по реке и приход на Яну.',
+    f: [['2014', 'Ограничения по осадке Усть-Кут — Ичера — Витим, 11.08–28.09 (E02–E04)'], ['2015', 'От Киренска, 13.08–22.10 (E06)'], ['2016', 'Киренск — перекат Ново-Ичерский — Витим, с 25.06 (E08, E09)'], ['2017', 'Перекат Ново-Ичерский — Витим, с 28.07 (E10)'], ['2019', 'Усть-Кут — о. Столбы, с 02.09 (E14)']]},
+  {n: 'Средняя Лена: Витим — Якутск', sev: 'warn', river: 'lena', a: [59.45,112.56], b: [62.03,129.73],
+    t: 'Самый проблемный участок для судоходства на Лене. Гарантированные глубины по Лене 175–255 см: тяжёлые суда идут с недогрузом, задержки копятся к Якутску.',
+    f: [['справ.', 'Статус «самый проблемный участок» — e-notabene'], ['справ.', 'Гарантированные глубины Осетрово — Быков Мыс: 175–255 см, распоряжение правительства Якутии № 202-р']]},
+  {n: 'Быков Мыс: ожидание льда', sev: 'warn', ll: [71.96,129.11],
+    t: 'Суда с грузом для Яны, Индигирки и Колымы ждут разрешения по ледовой обстановке. Каждая неделя ожидания съедает и без того короткое окно на Яне.',
+    f: [['справ.', 'Рейдовый терминал порта Тикси, точка ожидания перед морским переходом'], ['2024', 'Навигация в Тикси закрылась 30 октября']]},
+  {n: 'Бар Яны: сгоны и мелководье', sev: 'bad', ll: [71.60,136.74], zoom: 9,
+    t: 'Плановая глубина 220 см до дноуглубления и 300 см после 1 сентября, а танкер в грузу сидит на 290 см. Сгонные ветры дополнительно срезают глубину.',
+    f: [['2015', 'Ограничение по осадке на баре: мыс Уэдей — входной буй, 17.08–30.09 (E05)'], ['2020', 'Нижнеянск — мыс Уэдей, 04.09–30.09 (E16)'], ['2026', 'Штормы и сгонные ветры в конце августа (E24); по ERA5 28–29.08 ветер 13,9 и 11,6 м/с'], ['2026', 'Плановая глубина 220 → 300 см после 01.09 (Росморречфлот, АТ-442-р)']]},
+  {n: 'Яна: Нижнеянск — Усть-Куйга', sev: 'bad', river: 'yana', a: [71.43,136.07], b: [70.01,135.60],
+    t: 'Гарантированная глубина судового хода Яны 95–170 см, плановая на участке 160 см до 31.08 и 170 см после. Ограничения по осадке повторяются почти каждый год.',
+    f: [['2018', '13.08–11.09; к 22.08 выгружено 26,9 из >130 тыс. т, уголь ушёл на зимник (E11, E12)'], ['2019', '08.08–21.09 (E13)'], ['2020', '04.09–22.09 (E15)'], ['2023', 'Усть-Куйга — Нижнеянск, 18.08–10.09 (E19)'], ['2026', 'Северный — Усть-Куйга, 25–30.09 (Росморречфлот, АТ-308-р)'], ['2026', 'Авиадоставка 13–15.10 и недовоз (E25, E26)']]},
+  {n: 'Верхняя Яна: Усть-Куйга — Батагай', sev: 'warn', line: [[70.01,135.60],[69.4,135.0],[68.77,134.41],[67.65,134.64]],
+    t: 'Посёлки верхней Яны зависят от того же окна и флота, а навигация здесь закрывается раньше. Отдельные риски — паводки и ледоход.',
+    f: [['2022', 'Дождевой паводок в Верхоянском районе (E17)'], ['2023', 'Ограничение по осадке устье Адычи — Усть-Куйга и перекат Куйгинский, с 22.08 (E18)'], ['2025', 'Навигация Батагай — Усть-Куйга закрыта 16.09 (E21)'], ['2026', 'Ледоход Сайды — Верхоянск, 26.05 (E23)']]}
+];
+const probLayer = L.layerGroup().addTo(map);
+function addProblems(lena, yana) {
+  probLayer.clearLayers();
+  const R = {lena, yana};
+  const sub = (pts, a, b) => { let i = near(pts, a), j = near(pts, b); if (i > j) [i, j] = [j, i]; return pts.slice(i, j + 1); };
+  PROB.forEach((p, k) => {
+    const pts = p.line || (p.river ? sub(R[p.river], p.a, p.b) : null);
+    const col = COL[p.sev];
+    if (pts && pts.length > 1) {
+      p.halo = L.polyline(pts, {pane: 'problems', color: col, weight: 18, opacity: .38, lineCap: 'round', lineJoin: 'round'}).addTo(probLayer);
+      p.halo.on('click', () => showProb(k));
+      p.at = pts[Math.floor(pts.length / 2)];
+      p.bounds = L.latLngBounds(pts);
+    } else {
+      p.at = p.ll;
+      p.halo = L.circle(p.ll, {pane: 'problems', radius: 25000, color: col, weight: 2, fillColor: col, fillOpacity: .3}).addTo(probLayer);
+      p.halo.on('click', () => showProb(k));
+    }
+    L.marker(p.at, {pane: 'ports', icon: L.divIcon({className: '', html: `<div class="pnum ${p.sev}">${k + 1}</div>`, iconSize: [26, 26], iconAnchor: [13, 13]})})
+      .bindTooltip(`${k + 1}. ${p.n}`, {direction: 'top', offset: [0, -14]}).on('click', () => showProb(k)).addTo(probLayer);
+  });
+}
+function showProb(k) {
+  const p = PROB[k];
+  if (p.bounds) map.flyToBounds(p.bounds, {padding: [60, 60], maxZoom: 8, duration: 1}); else map.flyTo(p.at, p.zoom || 7, {duration: 1});
+  setCard(`<h2>${k + 1}. ${p.n}</h2><div class="sub" style="color:${COL[p.sev]};font-weight:600">${p.sev === 'bad' ? 'Главная точка срыва' : 'Здесь копятся задержки'}</div><p style="color:var(--ink)">${p.t}</p><ul class="facts">${p.f.map(([y, s]) => `<li><b>${y}</b><span>${s}</span></li>`).join('')}</ul>`);
+}
+$('probs').innerHTML = PROB.map((p, k) => `<li><button data-p="${k}"><span class="n ${p.sev}">${k + 1}</span><span>${p.n}<small>${p.f.filter(x => /^\d{4}$/.test(x[0])).map(x => x[0]).filter((y, i, a) => a.indexOf(y) === i).join(', ') || 'справочно'}</small></span></button></li>`).join('');
+$('probs').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (b) showProb(+b.dataset.p); });
+$('bProb').onclick = () => { if (map.hasLayer(probLayer)) { map.removeLayer(probLayer); $('bProb').classList.remove('on'); } else { probLayer.addTo(map); $('bProb').classList.add('on'); } };
+
 // Маршрут
 let SEG = null, ROUTE = [], KM = [], ST = null, aldanLine = null;
 const mkLine = (pts, w) => L.polyline(pts, {pane: 'routes', weight: w, opacity: .95, lineCap: 'round', lineJoin: 'round', color: COL.ok}).addTo(map);
@@ -246,6 +319,7 @@ function buildRoute(lena, yana, aldan) {
   });
   const kmAtLL = ll => KM[near(ROUTE, ll)];
   ST = {vit: SEG[0].km1, olek: kmAtLL([60.37,120.43]), yk: SEG[1].km1, byk: SEG[2].km1, bar: SEG[4].km0 + 15, nizh: SEG[4].km1, end: SEG[5].km1};
+  addProblems(lena, yana);
   update();
 }
 function showSeg(s) {
