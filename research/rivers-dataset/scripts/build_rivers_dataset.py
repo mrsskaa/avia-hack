@@ -25,6 +25,7 @@ import datetime as dt
 import json
 import math
 import pathlib
+import ssl
 import statistics as st
 import sys
 import time
@@ -79,12 +80,32 @@ SNAP_RADIUS, SNAP_STEP = 0.10, 0.05
 
 
 # ---------------- сеть ----------------
+def _ssl_context():
+    """Проверка сертификатов остаётся включённой. Берём свежий набор корневых сертификатов:
+    certifi, если установлен, иначе файл cacert.pem рядом со скриптом (набор Mozilla из certifi)."""
+    try:
+        import certifi
+        cafile = certifi.where()
+    except ImportError:
+        cafile = str(pathlib.Path(__file__).resolve().parent / "cacert.pem")
+    ctx = ssl.create_default_context(cafile=cafile)
+    if hasattr(ssl, "VERIFY_X509_TRUSTED_FIRST"):
+        ctx.verify_flags |= ssl.VERIFY_X509_TRUSTED_FIRST
+    return ctx
+
+
+SSL_CTX = None
+
+
 def http_get(url: str) -> bytes:
+    global SSL_CTX
+    if SSL_CTX is None:
+        SSL_CTX = _ssl_context()
     wait = 60
     while True:
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "avia-hack-rivers/1.0"})
-            with urllib.request.urlopen(req, timeout=300) as r:
+            with urllib.request.urlopen(req, timeout=300, context=SSL_CTX) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
             body = e.read().decode("utf-8", "replace")[:300]
@@ -95,6 +116,9 @@ def http_get(url: str) -> bytes:
                 continue
             raise RuntimeError(f"HTTP {e.code}: {body}") from e
         except (urllib.error.URLError, TimeoutError) as e:
+            if "CERTIFICATE_VERIFY_FAILED" in str(e):
+                raise RuntimeError(f"Ошибка проверки сертификата: {e}. Python {sys.version.split()[0]}, {ssl.OPENSSL_VERSION}. "
+                                   "Попробуйте запустить из Anaconda Prompt или обновить Python.") from e
             print(f"  сеть недоступна ({e}); повтор через 60 с…", flush=True)
             time.sleep(60)
 
@@ -445,6 +469,7 @@ def main():
         pts = [p for p in POINTS if p[2] in keepp]
     global OFFLINE
     OFFLINE = a.only_build
+    print(f"Python {sys.version.split()[0]}, {ssl.OPENSSL_VERSION}")
     print(f"Рек: {len({p[0] for p in pts})}, точек: {len(pts)}; период {a.start} — {a.end}")
     obs = load_rarctic()
     build(pts, a.start, a.end, obs, fetch=not a.only_build)
