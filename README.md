@@ -57,6 +57,14 @@
 Модель должна поддерживать вызов функций. `LLM_TIMEOUT_S` ограничивает время
 ожидания (по умолчанию 30 секунд). Настройки получает только контейнер API.
 
+На сервере добавьте эти переменные в `~/northway/.env` и пересоздайте контейнер
+API. Так Compose подхватит изменённые значения:
+
+```sh
+cd ~/northway
+docker compose -f compose.yaml -f compose.server.yaml up -d --force-recreate api
+```
+
 `POST /api/v1/assistant/ask` принимает `shipment_id`, `question`, необязательный
 `calculation_id` и до шести сообщений `history`. Параметры запроса `as_of` и
 `variant_id` позволяют пояснить текущий срез и выбранный вариант. Ответ содержит

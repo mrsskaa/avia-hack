@@ -3,7 +3,7 @@
 import re
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from functools import cached_property
 
 from ..operations import service
@@ -23,8 +23,17 @@ SIGNAL_LEVEL = {"alarm": "тревога", "watch": "внимание", "normal"
 
 
 def display(value, unit: str = "") -> str:
+    if isinstance(value, date):
+        return value.strftime("%d.%m") + unit
+    if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return display(date.fromisoformat(value), unit)
     if isinstance(value, (int, float, Decimal)):
-        value = format(Decimal(str(value)).normalize(), "f").replace(".", ",")
+        number = Decimal(str(value))
+        if unit == " ₽" and abs(number) >= 1_000_000:
+            millions = (number / 1_000_000).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+            return f"{str(millions).replace('.', ',')} млн ₽"
+        whole, dot, fraction = format(number.normalize(), ",f").partition(".")
+        value = whole.replace(",", " ") + ("," + fraction if dot else "")
     return f"{value}{unit}"
 
 
@@ -69,7 +78,12 @@ def option_evidence(option: dict, source: str, prefix: str = "", key: str | None
         details.append(f"стоимость {facts[-1].value}")
     if option["status"] != "ok" and option.get("limits"):
         reason = option["limits"][0]
-        details.append(reason)
+        leg = next(
+            (step["leg_name"] for lot in option.get("lots", []) for step in lot["steps"]
+             if step["reason"] == reason),
+            None,
+        )
+        details.append(f"участок «{leg}» — {reason}" if leg else reason)
         facts.extend(depth_facts(reason, source))
     return Evidence(key or option["id"], statement(f"{prefix}«{title}»: " + ", ".join(details)), facts)
 
@@ -99,6 +113,9 @@ class ShipmentTools:
         source = "get_shipment"
         status = SHIPMENT_STATUS.get(data["status"])
         reason = data["status_reason"]
+        if data["problem_leg_id"] and data["status"] in {"risk", "delayed"}:
+            leg = self.ctx.legs[data["problem_leg_id"]].name
+            status = f"{status} на участке «{leg}»"
         risk = f"{status}: {reason}" if status and reason else status or reason or "Статус поставки не уточнён"
         facts = [fact("Объём", data["volume_t"], source, " т"), fact("Срок поставки", data["due_on"], source)]
         route = " → ".join(stage["label"] for stage in data["stages"] if stage["leg_id"])
@@ -141,7 +158,7 @@ class ShipmentTools:
                 result.append(Evidence("tradeoff", statement(data["tradeoff"])))
         return result
 
-    def get_forecast(self) -> list[Evidence]:
+    def get_forecast(self, *, include_normal: bool = False) -> list[Evidence]:
         data = service.shipment_forecast(self.ctx, self.shipment_id, self.as_of)
         source = "get_forecast"
         result = []
@@ -166,7 +183,7 @@ class ShipmentTools:
                 result.append(Evidence(f"depth_{index}", statement(f"{leg_name}: {text}")))
                 continue
             facts = [fact("Начало прохода", start_day, source), fact("Глубина на начало прохода", point["value"], source, " см")]
-            text = f"По прогнозу, на начало прохода участка «{leg_name}» ({start_day}) глубина {facts[1].value}"
+            text = f"На начало прохода участка «{leg_name}» ({facts[0].value}) прогноз глубины — {facts[1].value}"
             if threshold is not None:
                 facts.append(fact("Минимум для прохода", threshold, source, " см"))
                 text += f" при требуемом минимуме {facts[-1].value}"
@@ -174,6 +191,8 @@ class ShipmentTools:
         if not result:
             result.append(Evidence("depth_missing", "В расчёте нет прогноза глубины для оставшегося маршрута."))
         for index, signal in enumerate(data["low_water_signals"]):
+            if signal["level"] == "normal" and not include_normal:
+                continue
             probabilities = [
                 fact(f"Риск маловодья на {h['horizon_days']} суток",
                      f"{display(Decimal(str(h['probability'])) * 100)} %", source)
@@ -181,8 +200,8 @@ class ShipmentTools:
             ]
             summary = ", ".join(f"{p.label.lower()} — {p.value}" for p in probabilities)
             result.append(Evidence(f"signal_{index}", statement(
-                f"Модель оценивает риск у поста «{signal['name']}»: {summary} "
-                f"(уровень сигнала — {SIGNAL_LEVEL[signal['level']]})"), probabilities))
+                f"По модели расхода воды на гидропосту «{signal['name']}»: {summary} "
+                f"(сигнал — {SIGNAL_LEVEL[signal['level']]})"), probabilities))
             horizon = next((h for h in signal["horizons"] if h["alarm"]), signal["horizons"][0])
             factors = ", ".join(f"«{f['label']}» {f['direction']}" for f in horizon["factors"][:3])
             if factors:
