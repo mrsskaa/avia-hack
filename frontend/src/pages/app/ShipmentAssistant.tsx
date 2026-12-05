@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '@/api/client'
 import type { ApiAssistantAnswer, ApiAssistantMessage } from '@/api/types'
+import { Icon } from '@/components/Icon'
 
 const QUESTIONS = [
   'Почему эта поставка под риском?',
@@ -79,78 +80,104 @@ export function ShipmentAssistant({
   }
 
   return (
-    <details className="fold shipment-assistant">
-      <summary>Спросить Northway</summary>
-      <div className="assistant-suggestions">
-        {QUESTIONS.map((question) => (
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            key={question}
-            disabled={pending}
-            onClick={() => void ask(question)}
-          >
-            {question}
-          </button>
-        ))}
-      </div>
-      <div
-        role="log"
-        aria-label="Ответы Northway"
-        className="assistant-replies"
-      >
-        {turns.map(({ question, reply }, index) => (
-          <div className="blk" key={index}>
-            <h4>{question}</h4>
-            <p>{reply.answer}</p>
-            {reply.mode === 'fallback' && (
-              <p className="note">Шаблонный ответ</p>
-            )}
-            {reply.facts.length > 0 && (
-              <ul className="note">
-                {reply.facts.map(({ label, value, source }) => (
-                  <li key={JSON.stringify([label, value, source])}>
-                    {label}: {value} · {SOURCES[source] ?? source}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ))}
-      </div>
-      <form
-        className="assistant-question"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void ask(input)
-        }}
-      >
-        <input
-          aria-label="Вопрос о поставке"
-          placeholder="Вопрос о поставке"
-          maxLength={500}
-          disabled={pending}
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-        />
-        <button
-          className="btn btn-primary btn-sm"
-          disabled={pending || !input.trim()}
-          type="submit"
+    <details className="shipment-assistant">
+      <summary className="agent-btn">
+        <span className="agent-ic">
+          <Icon name="agent" />
+        </span>
+        <span className="agent-tx">
+          <b>Спросить агента</b>
+          <small>ИИ-помощник объяснит расчёт по поставке</small>
+        </span>
+        <span className="agent-chev" aria-hidden="true">
+          <Icon name="right" />
+        </span>
+      </summary>
+      <div className="agent-panel">
+        <div className="assistant-suggestions">
+          {QUESTIONS.map((question) => (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              key={question}
+              disabled={pending}
+              onClick={() => void ask(question)}
+            >
+              {question}
+            </button>
+          ))}
+        </div>
+        <div
+          role="log"
+          aria-label="Ответы Northway"
+          className="assistant-replies"
         >
-          Спросить
-        </button>
-      </form>
-      {pending && (
-        <p role="status" className="note">
-          Northway готовит ответ…
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="note">
-          {error}
-        </p>
-      )}
+          {turns.map(({ question, reply }, index) => (
+            <div className="agent-turn" key={index}>
+              <p className="agent-q">{question}</p>
+              <div className="agent-a">
+                <span className="agent-ic sm">
+                  <Icon name="agent" />
+                </span>
+                <div>
+                  <p>{reply.answer}</p>
+                  {reply.mode === 'fallback' && (
+                    <p className="note">Шаблонный ответ</p>
+                  )}
+                  {reply.facts.length > 0 && (
+                    <ul className="note">
+                      {reply.facts.map(({ label, value, source }) => (
+                        <li key={JSON.stringify([label, value, source])}>
+                          {label}: {value} · {SOURCES[source] ?? source}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <form
+          className="assistant-question"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void ask(input)
+          }}
+        >
+          <input
+            aria-label="Вопрос о поставке"
+            placeholder="Вопрос о поставке"
+            maxLength={500}
+            disabled={pending}
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+          />
+          <button
+            className="agent-send"
+            disabled={pending || !input.trim()}
+            type="submit"
+            aria-label="Спросить"
+          >
+            <Icon name="send" />
+          </button>
+        </form>
+        {pending && (
+          <p role="status" className="note agent-typing">
+            <span className="dots" aria-hidden="true">
+              <i></i>
+              <i></i>
+              <i></i>
+            </span>
+            Northway готовит ответ…
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="note">
+            {error}
+          </p>
+        )}
+      </div>
     </details>
   )
 }

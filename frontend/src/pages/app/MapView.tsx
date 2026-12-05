@@ -66,7 +66,7 @@ export function MapView() {
     fit: sel ? 'sel' : 'all',
     fly: true,
     pad: narrow
-      ? { tl: [20, 80], br: [20, window.innerHeight * 0.46] }
+      ? { tl: [24, 64], br: [24, 28] }
       : {
           tl: [leftOpen ? 390 : 40, 100],
           br: [sel ? 470 : 40, dockOpen ? 160 : 40],
@@ -75,13 +75,13 @@ export function MapView() {
 
   return (
     <div
-      className={`view ${leftOpen ? '' : 'left-off'} ${dockOpen ? '' : 'dock-off'}`}
+      className={`view ${leftOpen ? '' : 'left-off'} ${dockOpen ? '' : 'dock-off'} ${sel ? 'sel-on' : ''}`}
       hidden={!shown}
     >
       <div className="map-full">
         <RouteMap
           options={options}
-          fitKey={`${sel ?? 'all'}:${refit}:${geo ? 1 : 0}:${leftOpen}:${dockOpen}`}
+          fitKey={`${sel ?? 'all'}:${refit}:${geo ? 1 : 0}:${leftOpen}:${dockOpen}:${narrow}`}
           role="application"
           label="Карта бассейна Яны с поставками"
           onMap={setMap}

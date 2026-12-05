@@ -71,12 +71,18 @@ export function MiniChart({
     >
       {ticks.map((t) => (
         <g key={t}>
-          <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="#E8EEF3" />
+          <line
+            x1={L}
+            x2={W - R}
+            y1={y(t)}
+            y2={y(t)}
+            style={{ stroke: 'var(--line)' }}
+          />
           <text
             x={L - 6}
             y={y(t) + 4}
             fontSize="10"
-            fill="#6E7889"
+            style={{ fill: 'var(--muted)' }}
             textAnchor="end"
           >
             {t}
@@ -89,7 +95,7 @@ export function MiniChart({
           x={x(d)}
           y={H - 6}
           fontSize="10"
-          fill="#6E7889"
+          style={{ fill: 'var(--muted)' }}
           textAnchor="middle"
         >
           {dm(d)}
@@ -108,7 +114,7 @@ export function MiniChart({
       )}
       <polyline
         fill="none"
-        stroke="#2B2D30"
+        style={{ stroke: 'var(--ink)' }}
         strokeWidth="2.4"
         points={line(obs)}
       />
@@ -125,7 +131,7 @@ export function MiniChart({
           x2={x(issue)}
           y1={T}
           y2={H - B}
-          stroke="#2B2D30"
+          style={{ stroke: 'var(--ink)' }}
           strokeDasharray="2 3"
         />
       )}
