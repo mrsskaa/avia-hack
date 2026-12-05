@@ -67,7 +67,7 @@ export function TableView() {
         </div>
         <label
           className="search"
-          style={{ width: 320, margin: 0, background: '#fff' }}
+          style={{ width: 320, margin: 0, background: 'var(--panel)' }}
         >
           <Icon name="search" />
           <input
