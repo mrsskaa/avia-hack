@@ -4405,3 +4405,106 @@ table.tb {
     color: var(--muted);
   }
 }
+
+.mobile-sheet-controls {
+  display: none;
+}
+
+@media (max-width: 859px) {
+  .view .p-left {
+    height: min(42%, 320px);
+  }
+  .p-left .lp-h {
+    padding: 14px 12px 8px;
+  }
+  .p-left .lp-h .ibtn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .p-left .lp-h button[title='Свернуть'] svg {
+    transform: rotate(-90deg);
+  }
+  .view:not(.left-off) .map-full {
+    bottom: min(42%, 320px);
+  }
+  .view.sel-on .p-left,
+  .view.sel-on .reopen-left {
+    display: none;
+  }
+  .view .p-right {
+    top: auto;
+    height: 40%;
+    border-radius: 18px 18px 0 0;
+  }
+  .view.sel-on .map-full {
+    bottom: 40%;
+  }
+  .view.detail-expanded .p-right {
+    height: 75%;
+  }
+  .view.sel-on.detail-expanded .map-full {
+    bottom: 75%;
+  }
+  .view.detail-collapsed .p-right {
+    height: calc(60px + env(safe-area-inset-bottom));
+  }
+  .view.sel-on.detail-collapsed .map-full {
+    bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+  .detail-collapsed .p-right > :not(.mobile-sheet-controls) {
+    display: none;
+  }
+  .mobile-sheet-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+    padding: 10px 8px 0;
+  }
+  .mobile-sheet-controls span {
+    margin-right: auto;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .mobile-sheet-controls button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .p-right .cd-h {
+    padding: 4px 12px 8px;
+    flex-shrink: 0;
+  }
+  .p-right .cd-h > .ibtn {
+    display: none;
+  }
+  .p-right .cd-h h3 {
+    margin-top: 4px;
+    font-size: 16px;
+  }
+  .p-right .ptabs {
+    margin: 0 8px;
+    flex-shrink: 0;
+  }
+  .p-right .ptabs button {
+    height: 44px;
+    font-size: 12px;
+  }
+  .p-right .cd-b {
+    min-height: 0;
+    padding: 10px 12px;
+    overscroll-behavior: contain;
+  }
+  .p-right .cd-f {
+    flex-shrink: 0;
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+  }
+}

@@ -36,7 +36,22 @@ export function MapView() {
   const [map, setMap] = useState<L.Map | null>(null)
   const [chipsOpen, setChipsOpen] = useState(false)
   const [refit, setRefit] = useState(0)
-  const [leftOpen, setLeftOpen] = useState(true)
+  const [narrow, setNarrow] = useState(
+    () => window.matchMedia('(max-width: 859px)').matches,
+  )
+  const [leftOpen, setLeftOpen] = useState(() => window.innerWidth >= 860)
+  const [detail, setDetail] = useState<{
+    id: string | null
+    size: 'compact' | 'collapsed' | 'expanded'
+  }>({ id: null, size: 'compact' })
+  const detailSize = detail.id === sel ? detail.size : 'compact'
+
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 859px)')
+    const update = () => setNarrow(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
   const [dockOpen, setDockOpen] = useState(true)
   const shown = view === 'map'
   const variant = shipment ? currentVariant(shipment) : undefined
@@ -54,7 +69,6 @@ export function MapView() {
     if (shown && map) map.invalidateSize()
   }, [shown, map])
 
-  const narrow = window.innerWidth < 860
   const options: PaintOptions = {
     geo: geo ?? EMPTY_GEO,
     all: shipment ? all.map((s) => (s.id === shipment.id ? shipment : s)) : all,
@@ -75,7 +89,7 @@ export function MapView() {
 
   return (
     <div
-      className={`view ${leftOpen ? '' : 'left-off'} ${dockOpen ? '' : 'dock-off'} ${sel ? 'sel-on' : ''}`}
+      className={`view ${leftOpen ? '' : 'left-off'} ${dockOpen ? '' : 'dock-off'} ${shipment ? 'sel-on' : ''} detail-${detailSize}`}
       hidden={!shown}
     >
       <div className="map-full">
@@ -99,7 +113,44 @@ export function MapView() {
         className={`fp p-right ${shipment ? '' : 'off'}`}
         aria-label="Карточка поставки"
       >
-        {shipment && <ShipmentCard s={shipment} />}
+        {shipment && (
+          <>
+            <div className="mobile-sheet-controls">
+              <span>{shipment.id}</span>
+              <button
+                onClick={() =>
+                  setDetail({
+                    id: sel,
+                    size: detailSize === 'collapsed' ? 'compact' : 'collapsed',
+                  })
+                }
+                aria-expanded={detailSize !== 'collapsed'}
+              >
+                {detailSize === 'collapsed' ? 'Открыть карточку' : 'Свернуть'}
+              </button>
+              {detailSize !== 'collapsed' && (
+                <button
+                  onClick={() =>
+                    setDetail({
+                      id: sel,
+                      size: detailSize === 'expanded' ? 'compact' : 'expanded',
+                    })
+                  }
+                  aria-expanded={detailSize === 'expanded'}
+                >
+                  {detailSize === 'expanded' ? 'Компактно' : 'Подробнее'}
+                </button>
+              )}
+              <button
+                aria-label="Закрыть карточку"
+                onClick={() => select(null)}
+              >
+                <Icon name="x" />
+              </button>
+            </div>
+            <ShipmentCard s={shipment} />
+          </>
+        )}
       </aside>
       <div className="fp legend-fp" tabIndex={0} aria-label="Обозначения">
         <h4>
