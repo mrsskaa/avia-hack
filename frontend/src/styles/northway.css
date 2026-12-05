@@ -148,18 +148,6 @@ svg.i {
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
-  transition:
-    transform 0.16s var(--ease),
-    background 0.25s var(--ease),
-    box-shadow 0.25s var(--ease),
-    color 0.25s,
-    border-color 0.25s;
-}
-.btn:hover {
-  transform: translateY(-2px);
-}
-.btn:active {
-  transform: none;
 }
 .btn-primary {
   background: linear-gradient(180deg, #22bdfc 0%, #00b4fb 100%);
@@ -195,10 +183,6 @@ svg.i {
   margin-right: -14px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.22);
-  transition: transform 0.3s var(--ease);
-}
-.btn:hover .arr {
-  transform: rotate(-45deg);
 }
 .btn-outline .arr {
   background: var(--sky);
@@ -2208,12 +2192,6 @@ path.lf-win {
   font-size: 13px;
   color: var(--muted);
   font-weight: 600;
-  transition:
-    border-color 0.2s,
-    transform 0.2s;
-}
-.kpi:hover {
-  transform: translateY(-1px);
 }
 .kpi b {
   font-size: 19px;
@@ -2277,39 +2255,6 @@ path.lf-win {
   font-size: 11px;
   color: var(--muted);
   font-weight: 600;
-}
-.legend-fp {
-  position: absolute;
-  z-index: 4;
-  left: 372px;
-  bottom: 150px;
-  padding: 12px 14px;
-  font-size: 12.5px;
-}
-.legend-fp h4 {
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
-.legend-fp ul {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 6px;
-}
-.legend-fp li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.legend-fp.mini ul {
-  display: none;
 }
 .lgl {
   display: inline-block;
@@ -3104,15 +3049,29 @@ path.lf-win {
   color: var(--bad);
 }
 .var .more {
-  display: none;
-  margin-top: 12px;
-  padding-top: 12px;
+  margin-top: 10px;
+  padding-top: 8px;
   border-top: 1px solid var(--line);
   font-size: 13.5px;
 }
-.var.sel .more {
-  display: block;
-  animation: flip 0.35s var(--ease);
+.var .more > summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--blue);
+  list-style: none;
+}
+.var .more > summary::-webkit-details-marker {
+  display: none;
+}
+.var .more > summary::after {
+  content: ' ▾';
+}
+.var .more[open] > summary::after {
+  content: ' ▴';
+}
+.var .more[open] > summary {
+  margin-bottom: 8px;
 }
 .var .more p + p,
 .var .more ul {
@@ -3737,14 +3696,15 @@ table.tb {
   }
   .kpi-bar,
   .dock,
-  .legend-fp {
+  .legend-strip {
     left: 332px;
   }
   .p-right {
     width: 380px;
   }
   .kpi-bar,
-  .dock {
+  .dock,
+  .legend-strip {
     right: 412px;
   }
   .zoom {
@@ -3870,7 +3830,7 @@ table.tb {
     flex-wrap: nowrap;
   }
   .dock,
-  .legend-fp,
+  .legend-strip,
   .zoom {
     display: none;
   }
@@ -3912,4 +3872,72 @@ table.tb {
   .ch-fc {
     stroke-dashoffset: 0 !important;
   }
+}
+
+/* Сворачиваемые блоки в карточке поставки */
+.fold {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.fold > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+.fold > summary::after {
+  content: '▾';
+  margin-left: auto;
+  color: var(--muted);
+}
+.fold[open] > summary::after {
+  content: '▴';
+}
+.fold > summary small {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.fold[open] > summary {
+  margin-bottom: 10px;
+}
+
+/* Обозначения: всегда видны, полоса под показателями */
+.legend-strip {
+  position: absolute;
+  z-index: 4;
+  left: 372px;
+  right: 452px;
+  top: 72px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 auto;
+  padding: 8px 14px;
+  width: fit-content;
+  list-style: none;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--sh-1);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  pointer-events: none;
+}
+.legend-strip.wide {
+  right: 16px;
+}
+.legend-strip li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
