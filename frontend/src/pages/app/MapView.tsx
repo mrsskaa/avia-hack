@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type L from 'leaflet'
 import { Icon } from '@/components/Icon'
 import type { MapGeo } from '@/data/northway'
@@ -46,6 +46,26 @@ export function MapView() {
   }>({ id: null, size: 'compact' })
   const detailSize = detail.id === sel ? detail.size : 'compact'
 
+  const drag = useRef<{ y: number; height: number; available: number } | null>(
+    null,
+  )
+  const [dragHeight, setDragHeight] = useState<number | null>(null)
+
+  function moveSheet(up: boolean) {
+    if (!up && detailSize === 'collapsed') {
+      select(null)
+      return
+    }
+    const size = up
+      ? detailSize === 'collapsed'
+        ? 'compact'
+        : 'expanded'
+      : detailSize === 'expanded'
+        ? 'compact'
+        : 'collapsed'
+    setDetail({ id: sel, size })
+  }
+
   useEffect(() => {
     const query = window.matchMedia('(max-width: 859px)')
     const update = () => setNarrow(query.matches)
@@ -92,7 +112,12 @@ export function MapView() {
       className={`view ${leftOpen ? '' : 'left-off'} ${dockOpen ? '' : 'dock-off'} ${shipment ? 'sel-on' : ''} detail-${detailSize}`}
       hidden={!shown}
     >
-      <div className="map-full">
+      <div
+        className="map-full"
+        style={
+          narrow && dragHeight !== null ? { bottom: dragHeight } : undefined
+        }
+      >
         <RouteMap
           options={options}
           fitKey={`${sel ?? 'all'}:${refit}:${geo ? 1 : 0}:${leftOpen}:${dockOpen}:${narrow}`}
@@ -112,42 +137,70 @@ export function MapView() {
       <aside
         className={`fp p-right ${shipment ? '' : 'off'}`}
         aria-label="Карточка поставки"
+        style={
+          narrow && dragHeight !== null ? { height: dragHeight } : undefined
+        }
       >
         {shipment && (
           <>
-            <div className="mobile-sheet-controls">
-              <span>{shipment.id}</span>
-              <button
-                onClick={() =>
-                  setDetail({
-                    id: sel,
-                    size: detailSize === 'collapsed' ? 'compact' : 'collapsed',
-                  })
+            <button
+              className="mobile-sheet-controls sheet-handle"
+              aria-label="Изменить высоту карточки поставки"
+              aria-expanded={detailSize !== 'collapsed'}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                  e.preventDefault()
+                  moveSheet(e.key === 'ArrowUp')
                 }
-                aria-expanded={detailSize !== 'collapsed'}
-              >
-                {detailSize === 'collapsed' ? 'Открыть карточку' : 'Свернуть'}
-              </button>
-              {detailSize !== 'collapsed' && (
-                <button
-                  onClick={() =>
-                    setDetail({
-                      id: sel,
-                      size: detailSize === 'expanded' ? 'compact' : 'expanded',
-                    })
-                  }
-                  aria-expanded={detailSize === 'expanded'}
-                >
-                  {detailSize === 'expanded' ? 'Компактно' : 'Подробнее'}
-                </button>
-              )}
-              <button
-                aria-label="Закрыть карточку"
-                onClick={() => select(null)}
-              >
-                <Icon name="x" />
-              </button>
-            </div>
+                if (e.key === 'Escape') select(null)
+              }}
+              onClick={(e) => {
+                if (e.detail === 0) moveSheet(detailSize !== 'expanded')
+              }}
+              onPointerDown={(e) => {
+                if (!e.isPrimary || e.button !== 0) return
+                const sheet = e.currentTarget.parentElement!
+                drag.current = {
+                  y: e.clientY,
+                  height: sheet.getBoundingClientRect().height,
+                  available:
+                    sheet.parentElement!.getBoundingClientRect().height,
+                }
+                e.currentTarget.setPointerCapture(e.pointerId)
+              }}
+              onPointerMove={(e) => {
+                const start = drag.current
+                if (!start) return
+                setDragHeight(
+                  Math.max(
+                    60,
+                    Math.min(
+                      start.available * 0.9,
+                      start.height + start.y - e.clientY,
+                    ),
+                  ),
+                )
+              }}
+              onPointerUp={(e) => {
+                const start = drag.current
+                drag.current = null
+                setDragHeight(null)
+                if (start && Math.abs(start.y - e.clientY) > 24) {
+                  moveSheet(start.y > e.clientY)
+                }
+              }}
+              onPointerCancel={() => {
+                drag.current = null
+                setDragHeight(null)
+              }}
+              onLostPointerCapture={() => {
+                drag.current = null
+                setDragHeight(null)
+              }}
+            >
+              <span className="sheet-grip" aria-hidden="true" />
+              <span>{shipment.id}</span>
+            </button>
             <ShipmentCard s={shipment} />
           </>
         )}
