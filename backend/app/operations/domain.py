@@ -194,6 +194,8 @@ class CalcInput:
     parameters: Parameters
     shipments_meta: dict[str, tuple[str, int]] = field(default_factory=dict)
 
+    low_water_signals: dict[str, dict] = field(default_factory=dict)
+
     @property
     def as_of(self) -> date:
         return self.decision_at.date()

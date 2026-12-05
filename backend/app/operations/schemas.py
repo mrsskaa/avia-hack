@@ -234,7 +234,22 @@ class ForecastOut(BaseModel):
     }
 
 
+class RiskHorizon(BaseModel):
+    horizon_days: int
+    probability: float
+
+
+class RouteRiskSignal(BaseModel):
+    point_id: str
+    name: str
+    as_of: date
+    level: str
+    model_version: str
+    horizons: list[RiskHorizon]
+
+
 class ShipmentForecast(BaseModel):
+    low_water_signals: list[RouteRiskSignal]
     shipment_id: str
     as_of: date
     leg_id: str | None = Field(description="Лимитирующее плечо; null — на маршруте нет проверяемых участков")
