@@ -531,7 +531,9 @@ export function ShipmentCard({ s }: { s: Shipment }) {
           key={`${s.id}|${asOf}`}
           shipmentId={s.id}
           asOf={asOf}
-          calculationId={calc?.shipment_id === s.id && calc.as_of === asOf ? calc.id : null}
+          calculationId={
+            calc?.shipment_id === s.id && calc.as_of === asOf ? calc.id : null
+          }
           variantId={current?.id}
         />
       </div>

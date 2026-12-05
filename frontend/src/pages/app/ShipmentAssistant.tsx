@@ -94,7 +94,11 @@ export function ShipmentAssistant({
           </button>
         ))}
       </div>
-      <div role="log" aria-label="Ответы Northway" className="assistant-replies">
+      <div
+        role="log"
+        aria-label="Ответы Northway"
+        className="assistant-replies"
+      >
         {turns.map(({ question, reply }, index) => (
           <div className="blk" key={index}>
             <h4>{question}</h4>
@@ -137,8 +141,16 @@ export function ShipmentAssistant({
           Спросить
         </button>
       </form>
-      {pending && <p role="status" className="note">Northway готовит ответ…</p>}
-      {error && <p role="alert" className="note">{error}</p>}
+      {pending && (
+        <p role="status" className="note">
+          Northway готовит ответ…
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="note">
+          {error}
+        </p>
+      )}
     </details>
   )
 }
