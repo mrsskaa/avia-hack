@@ -1,25 +1,10 @@
 import type { IconName } from '@/components/Icon'
 
-export type NodeId =
-  | 'yakutsk'
-  | 'zhigansk'
-  | 'tiksi'
-  | 'nizhneyansk'
-  | 'ustkuyga'
-  | 'batagay'
-  | 'verkhoyansk'
-  | 'deputatsky'
+/** ID узла сети: в демо — ключи ниже, из API — id узлов коридора */
+export type NodeId = string
 export type NodeKind = 'org' | 'port' | 'tr' | 'dest'
-export type SegKey =
-  | 'lena'
-  | 'sea'
-  | 'yana1'
-  | 'yana1L'
-  | 'yana2'
-  | 'yana3'
-  | 'wrDep'
-  | 'wrBat'
-  | 'air'
+/** ID плеча маршрута: в демо — ключи ниже, из API — id плеч коридора */
+export type SegKey = string
 export type Status = 'delayed' | 'risk' | 'no_data' | 'on_track' | 'delivered'
 export type Tone = 'bad' | 'warn' | 'none' | 'ok' | 'done'
 export type LatLng = [number, number]
@@ -44,6 +29,15 @@ export interface Shipment {
   reason?: string
   stages: [string, string, StageKind][]
   upd: string
+  /** Название пункта назначения (из API) */
+  toName?: string
+  /** Положение груза на карте */
+  gpos?: LatLng
+  /** Срок доставки ISO и окно прохода (из API) */
+  due?: string
+  windowCloses?: string | null
+  completion?: string | null
+  note?: string
 }
 
 export interface Variant {
@@ -51,7 +45,8 @@ export interface Variant {
   t: string
   s: string
   d: string
-  c: number
+  /** Стоимость, млн ₽; null — неизвестна */
+  c: number | null
   vol: string
   seg: SegKey[]
   base?: boolean
@@ -61,6 +56,10 @@ export interface Variant {
   lim: string[]
   aff?: string
   water: number
+  /** Тонн к плановому сроку (из API) */
+  byDue?: number
+  completion?: string | null
+  delay?: number | null
 }
 
 export interface DepthPoint {
@@ -405,7 +404,7 @@ export const G: Record<NodeId, LatLng> = {
   verkhoyansk: [67.55, 133.39],
   deputatsky: [69.3, 139.9],
 }
-export const LBL_LEFT: Partial<Record<NodeId, 1>> = {
+export const LBL_LEFT: Record<string, 1 | undefined> = {
   tiksi: 1,
   zhigansk: 1,
   ustkuyga: 1,
@@ -506,4 +505,57 @@ export const GICON: Record<string, IconName> = {
   Продукты: 'box',
   Медикаменты: 'med',
   Стройматериалы: 'crane',
+}
+
+SH.forEach((s) => {
+  s.gpos = GPOS[s.id]
+  s.toName = N[s.to].n
+})
+
+/** Геометрия для карты: узлы, плечи и рамка. В демо собирается из констант выше, в рабочем месте — из API. */
+export interface MapGeo {
+  nodes: Record<
+    string,
+    { n: string; k: NodeKind; ll: LatLng; left: boolean; show: boolean }
+  >
+  legs: Record<
+    string,
+    {
+      ll: LatLng[]
+      mode: 'river' | 'sea' | 'winter_road' | 'air'
+      river: boolean
+    }
+  >
+  bounds: [LatLng, LatLng]
+  origin: string
+}
+
+const demoMode = (k: string): MapGeo['legs'][string]['mode'] =>
+  k === 'air'
+    ? 'air'
+    : k.startsWith('wr')
+      ? 'winter_road'
+      : k === 'sea'
+        ? 'sea'
+        : 'river'
+
+export const DEMO_GEO: MapGeo = {
+  nodes: Object.fromEntries(
+    Object.entries(G).map(([id, ll]) => [
+      id,
+      { n: N[id].n, k: N[id].k, ll, left: Boolean(LBL_LEFT[id]), show: true },
+    ]),
+  ),
+  legs: Object.fromEntries(
+    Object.entries(GS).map(([k, ll]) => [
+      k,
+      {
+        ll,
+        mode: demoMode(k),
+        river: ['lena', 'yana1', 'yana2', 'yana3'].includes(k),
+      },
+    ]),
+  ),
+  bounds: BOUNDS_ALL,
+  origin: 'yakutsk',
 }

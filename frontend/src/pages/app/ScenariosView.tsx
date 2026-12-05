@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react'
 import { Icon } from '@/components/Icon'
-import { SH, VARS } from '@/data/northway'
-import { fmt, mln } from '@/lib/format'
+import { api } from '@/api/client'
+import { toVariant } from '@/api/adapter'
+import type { ApiCalculation } from '@/api/types'
+import { dm, fmt, mln } from '@/lib/format'
 import { RouteMap } from '@/map/RouteMap'
 import type { PaintOptions } from '@/map/paint'
 import { useApp } from './appContext'
@@ -21,7 +24,27 @@ export function ScenariosView() {
     select,
     chooseVariant,
     removeScenario,
+    all,
+    geo,
   } = useApp()
+  const cur = saved.find((x) => x.id === scnActive) ?? saved[0]
+  const [calc, setCalc] = useState<ApiCalculation | null>(null)
+  const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading')
+  const calcId = cur?.calculationId
+
+  useEffect(() => {
+    if (!calcId) return
+    const ctrl = new AbortController()
+    setState('loading')
+    api
+      .calculation(calcId, ctrl.signal)
+      .then((c) => {
+        setCalc(c)
+        setState('ok')
+      })
+      .catch((e) => (e as Error).name !== 'AbortError' && setState('error'))
+    return () => ctrl.abort()
+  }, [calcId])
 
   if (!saved.length) {
     return (
@@ -62,25 +85,101 @@ export function ScenariosView() {
     )
   }
 
-  const cur = saved.find((x) => x.id === scnActive) ?? saved[0]
-  const s = SH.find((x) => x.id === cur.s)
-  const vs = s ? VARS[s.id] : undefined
-  const v = vs?.find((x) => x.id === cur.v)
-  if (!s || !vs || !v) return null
-  const b = vs[0]
-  const max = Math.max(b.c, v.c) * 1.12
+  const list = (
+    <div className="sc-list">
+      {saved.map((x) => (
+        <button
+          key={x.id}
+          className="sc-it"
+          aria-current={x.id === cur.id}
+          onClick={() => setScnActive(x.id)}
+        >
+          <b>{x.name}</b>
+          <span>
+            {x.local
+              ? 'Локальная запись браузера'
+              : `Срез ${dm(x.asOf)} · сохранён ${x.at}`}
+          </span>
+        </button>
+      ))}
+    </div>
+  )
+  const s = all.find((x) => x.id === cur.s)
+  const apiBase = calc?.variants.find((x) => x.is_base)
+  const apiVar = calc?.variants.find((x) => x.id === cur.v)
+  if (
+    cur.local ||
+    !s ||
+    state !== 'ok' ||
+    !calc ||
+    calc.id !== calcId ||
+    !apiBase ||
+    !apiVar
+  ) {
+    return (
+      <div className="page">
+        <div className="page-h">
+          <div>
+            <h1>Сценарии</h1>
+            <p>Сохранённые варианты хранятся на сервере Northway</p>
+          </div>
+        </div>
+        <div className="sc-grid">
+          {list}
+          <div className="sc-main">
+            {cur.local ? (
+              <div className="empty">
+                <b>Локальная запись</b>
+                Сохранена в браузере до подключения сервера. Сопоставить её с
+                серверным расчётом нельзя: пересчитайте поставку и сохраните
+                вариант заново.
+                <br />
+                <button
+                  className="btn btn-outline btn-sm"
+                  style={{ marginTop: 12 }}
+                  onClick={() => removeScenario(cur.id)}
+                >
+                  Удалить локальную запись
+                </button>
+              </div>
+            ) : state === 'error' ? (
+              <div className="empty bad">
+                <b>Расчёт сценария не загрузился</b>Сервер не ответил.
+              </div>
+            ) : (
+              <div className="skel"></div>
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  }
+  const b = toVariant(apiBase)
+  const v = toVariant(apiVar)
+  const max = Math.max(b.c ?? 0, v.c ?? 0, 0.1) * 1.12
   const rows: [string, string, string][] = [
     ['Срок доставки', b.d, v.d],
     [
-      'Доставлено в навигацию',
-      fmt(b.water) + ' т (прогноз)',
-      fmt(v.water) + ' т',
+      'Тонн к сроку ' + dm(s.due),
+      fmt(Math.round(apiBase.delivered_by_due_t)) + ' т',
+      fmt(Math.round(apiVar.delivered_by_due_t)) + ' т',
     ],
-    ['Объём и загрузка', b.vol, v.vol],
-    ['Доп. транспорт', '—', v.res],
-    ['Затронуто поставок', '1', v.aff ? '2' : '1'],
-    ['Оставшиеся риски', b.lim[0], v.lim[0]],
+    [
+      'Доставлено в навигацию',
+      fmt(Math.round(b.water)) + ' т',
+      fmt(Math.round(v.water)) + ' т',
+    ],
+    [
+      'Недовоз',
+      fmt(Math.round(apiBase.undelivered_t)) + ' т',
+      fmt(Math.round(apiVar.undelivered_t)) + ' т',
+    ],
+    ['Стоимость', mln(b.c), mln(v.c)],
+    ['Доп. ресурсы', '—', v.res],
+    ['Затронуто других поставок', '0', String(apiVar.affected.length)],
+    ['Оставшиеся риски', b.lim[0] ?? '—', v.lim[0] ?? '—'],
   ]
+  const shipment = s
 
   return (
     <div className="page">
@@ -88,32 +187,29 @@ export function ScenariosView() {
         <div>
           <h1>Сценарии</h1>
           <p>
-            Исходный план и выбранный вариант при одинаковых исходных условиях:
-            прогноз на 05.08.2026
+            Модельный расчёт на срез {dm(calc.as_of)}, 06:00 ·{' '}
+            {calc.algorithm_version}. Это результат модели, а не исторический
+            факт навигации.
           </p>
         </div>
       </div>
       <div className="sc-grid">
-        <div className="sc-list">
-          {saved.map((x) => (
-            <button
-              key={x.id}
-              className="sc-it"
-              aria-current={x.id === cur.id}
-              onClick={() => setScnActive(x.id)}
-            >
-              <b>{x.name}</b>
-              <span>Сохранён {x.at}</span>
-            </button>
-          ))}
-        </div>
+        {list}
         <div className="sc-main">
           <div className="sc-hero">
             <div className="sc-col">
               <h3>Исходный план</h3>
               <div className="big bad tnum">{b.d}</div>
               <div className="mm">
-                <RouteMap options={{ ...MINI, sel: s.id, list: [s] }} />
+                <RouteMap
+                  options={{
+                    ...MINI,
+                    geo: geo ?? undefined,
+                    all,
+                    sel: shipment.id,
+                    list: [shipment],
+                  }}
+                />
               </div>
             </div>
             <div className="sc-arr">
@@ -131,7 +227,14 @@ export function ScenariosView() {
               </div>
               <div className="mm">
                 <RouteMap
-                  options={{ ...MINI, sel: s.id, list: [s], alt: v.seg }}
+                  options={{
+                    ...MINI,
+                    geo: geo ?? undefined,
+                    all,
+                    sel: shipment.id,
+                    list: [shipment],
+                    alt: v.seg,
+                  }}
                 />
               </div>
             </div>
@@ -141,20 +244,23 @@ export function ScenariosView() {
             <div className="br">
               <span>Исходный план</span>
               <div className="tk">
-                <i style={{ width: `${(b.c / max) * 100}%` }}></i>
+                <i style={{ width: `${((b.c ?? 0) / max) * 100}%` }}></i>
               </div>
               <b className="tnum">{mln(b.c)}</b>
             </div>
             <div className="br">
               <span>Сценарий</span>
               <div className="tk">
-                <i className="s" style={{ width: `${(v.c / max) * 100}%` }}></i>
+                <i
+                  className="s"
+                  style={{ width: `${((v.c ?? 0) / max) * 100}%` }}
+                ></i>
               </div>
               <b className="tnum">{mln(v.c)}</b>
             </div>
             <p className="note" style={{ marginTop: 12 }}>
-              В исходный план не включены затраты на вынужденный зимник или
-              авиацию при срыве — они не рассчитаны.
+              Стоимость исходного плана при срыве не считается: без данных о
+              зимнике и авиации она неизвестна, а не равна нулю.
             </p>
           </div>
           <table className="cmp-t">
@@ -187,8 +293,8 @@ export function ScenariosView() {
             <button
               className="btn btn-primary btn-sm"
               onClick={() => {
-                chooseVariant(s.id, v.id)
-                select(s.id, 'vars')
+                chooseVariant(shipment.id, v.id)
+                select(shipment.id, 'vars')
               }}
             >
               Открыть на карте

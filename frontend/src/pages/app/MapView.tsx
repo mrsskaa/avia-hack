@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type L from 'leaflet'
 import { Icon } from '@/components/Icon'
-import { SH } from '@/data/northway'
+import type { MapGeo } from '@/data/northway'
 import { RouteMap } from '@/map/RouteMap'
 import type { PaintOptions } from '@/map/paint'
 import { useApp } from './appContext'
@@ -11,14 +11,33 @@ import { Overlay } from './Overlay'
 import { ShipmentCard } from './ShipmentCard'
 import { ShipmentList } from './ShipmentList'
 
+const EMPTY_GEO: MapGeo = {
+  nodes: {},
+  legs: {},
+  bounds: [
+    [61.6, 122.4],
+    [72.5, 140.8],
+  ],
+  origin: '',
+}
+
 export function MapView() {
-  const { view, sel, ptab, visible, select, currentVariant } = useApp()
+  const {
+    view,
+    sel,
+    ptab,
+    visible,
+    select,
+    currentVariant,
+    shipment,
+    all,
+    geo,
+  } = useApp()
   const [map, setMap] = useState<L.Map | null>(null)
   const [chipsOpen, setChipsOpen] = useState(false)
   const [legendMini, setLegendMini] = useState(true)
   const [refit, setRefit] = useState(0)
   const shown = view === 'map'
-  const shipment = SH.find((s) => s.id === sel)
   const variant = shipment ? currentVariant(shipment) : undefined
   const alt =
     shipment && ptab === 'vars' && variant && !variant.base ? variant.seg : null
@@ -36,6 +55,8 @@ export function MapView() {
 
   const narrow = window.innerWidth < 860
   const options: PaintOptions = {
+    geo: geo ?? EMPTY_GEO,
+    all: shipment ? all.map((s) => (s.id === shipment.id ? shipment : s)) : all,
     sel,
     list: visible,
     alt,
@@ -53,7 +74,7 @@ export function MapView() {
       <div className="map-full">
         <RouteMap
           options={options}
-          fitKey={`${sel ?? 'all'}:${refit}`}
+          fitKey={`${sel ?? 'all'}:${refit}:${geo ? 1 : 0}`}
           role="application"
           label="Карта бассейна Яны с поставками"
           onMap={setMap}

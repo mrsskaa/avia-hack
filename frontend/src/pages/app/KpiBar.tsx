@@ -1,11 +1,10 @@
-import { SH } from '@/data/northway'
 import { fmt } from '@/lib/format'
 import { isAttention, useApp } from './appContext'
 import type { StatusFilter } from './appContext'
 
 export function KpiBar() {
-  const { filter, setFilter, sel, st } = useApp()
-  const attention = SH.filter(isAttention)
+  const { filter, setFilter, sel, st, all } = useApp()
+  const attention = all.filter(isAttention)
   const tons = attention.reduce((sum, s) => sum + s.v, 0)
   const points = new Set(attention.map((s) => s.to)).size
   const items: [StatusFilter, string | number, string, string][] = [
@@ -14,7 +13,7 @@ export function KpiBar() {
     ['att', points, 'пункта', '#E0393F'],
     [
       'nd',
-      SH.filter((s) => s.st === 'no_data').length,
+      all.filter((s) => s.st === 'no_data').length,
       'без данных',
       '#97A1B0',
     ],
@@ -22,6 +21,7 @@ export function KpiBar() {
   return (
     <div className={`kpi-bar ${sel ? '' : 'wide'}`}>
       {st !== 'loading' &&
+        st !== 'srcerr' &&
         items.map(([f, value, label, color]) => (
           <button
             key={label}

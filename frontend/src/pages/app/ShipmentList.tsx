@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { Icon } from '@/components/Icon'
-import { GICON, N, ORDER, SH, ST } from '@/data/northway'
+import { GICON, ORDER, ST } from '@/data/northway'
 import type { Shipment, Status } from '@/data/northway'
 import { fmt } from '@/lib/format'
 import { isAttention, useApp } from './appContext'
@@ -17,8 +17,8 @@ const GROUPS: [string, Status[]][] = [
   ['В графике', ['on_track', 'delivered']],
 ]
 
-const count = (f: StatusFilter) =>
-  SH.filter(
+const count = (all: Shipment[], f: StatusFilter) =>
+  all.filter(
     (s) => f === 'all' || (f === 'att' ? isAttention(s) : s.st === 'no_data'),
   ).length
 
@@ -40,13 +40,31 @@ export function ShipmentList({ chipsOpen, onChips }: Props) {
     select,
     st,
     resetFilters,
+    all,
+    error,
+    retry,
   } = useApp()
   const sorted: Shipment[] = [...visible].sort(
     (a, b) => ORDER[a.st] - ORDER[b.st],
   )
 
   let content
-  if (st === 'loading') {
+  if (st === 'srcerr' && !all.length) {
+    content = (
+      <div className="empty bad" style={{ margin: '10px 6px' }}>
+        <b>Сервер Northway недоступен</b>
+        Причина: {error}. Данные не показываются, пока API не ответит.
+        <br />
+        <button
+          className="btn btn-outline btn-sm"
+          style={{ marginTop: 12 }}
+          onClick={retry}
+        >
+          Повторить
+        </button>
+      </div>
+    )
+  } else if (st === 'loading') {
     content = [0, 1, 2, 3, 4].map((i) => <div key={i} className="skel"></div>)
   } else if (!sorted.length) {
     content = (
@@ -79,7 +97,7 @@ export function ShipmentList({ chipsOpen, onChips }: Props) {
               onClick={() => select(s.id)}
             >
               <span className="gi">
-                <Icon name={GICON[s.g]} />
+                <Icon name={GICON[s.g] ?? 'box'} />
               </span>
               <span>
                 <span className="t1">
@@ -91,7 +109,7 @@ export function ShipmentList({ chipsOpen, onChips }: Props) {
                 </span>
                 <span className="nm">{s.cargo}</span>
                 <span className="mt tnum">
-                  {fmt(s.v)} т → {N[s.to].n} · план {s.plan}
+                  {fmt(s.v)} т → {s.toName} · план {s.plan}
                 </span>
                 {s.win && (
                   <span className="win">
@@ -120,7 +138,7 @@ export function ShipmentList({ chipsOpen, onChips }: Props) {
           Поставки{' '}
           <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span className="note tnum">
-              {sorted.length} из {SH.length}
+              {sorted.length} из {all.length}
             </span>
             <button
               className={`ibtn fbtn ${extra ? 'on' : ''}`}
@@ -150,7 +168,7 @@ export function ShipmentList({ chipsOpen, onChips }: Props) {
                 onClick={() => setFilter(key)}
               >
                 {label}
-                <span>{count(key)}</span>
+                <span>{count(all, key)}</span>
               </button>
             ))}
           </div>

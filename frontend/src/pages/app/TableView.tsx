@@ -1,4 +1,4 @@
-import { N, ORDER, SH } from '@/data/northway'
+import { ORDER } from '@/data/northway'
 import type { Shipment } from '@/data/northway'
 import { fmt } from '@/lib/format'
 import { Icon } from '@/components/Icon'
@@ -28,8 +28,8 @@ const EXTRA_CHIPS = [
 
 function sortValue(s: Shipment, key: SortKey): string | number {
   if (key === 'st') return ORDER[s.st]
-  if (key === 'to') return N[s.to].n
-  if (key === 'plan') return s.plan.split('.').reverse().join('')
+  if (key === 'to') return s.toName ?? s.to
+  if (key === 'plan') return s.due ?? s.plan.split('.').reverse().join('')
   return s[key]
 }
 
@@ -45,6 +45,8 @@ export function TableView() {
     sort,
     setSort,
     select,
+    all,
+    asOf,
   } = useApp()
   const [key, dir] = sort
   const rows = [...visible].sort((a, b) => {
@@ -59,8 +61,8 @@ export function TableView() {
         <div>
           <h1>Поставки</h1>
           <p>
-            Тот же набор данных, что на карте · {rows.length} из {SH.length} ·
-            навигация 2026, бассейн Яны
+            Тот же срез, что на карте · {rows.length} из {all.length} · срез на{' '}
+            {asOf.split('-').reverse().join('.')}, бассейн Яны
           </p>
         </div>
         <label
@@ -139,7 +141,7 @@ export function TableView() {
                   <small>{s.cat}-я категория</small>
                 </td>
                 <td className="tnum">{fmt(s.v)} т</td>
-                <td>{N[s.to].n}</td>
+                <td>{s.toName}</td>
                 <td>
                   {s.mode}
                   <small>{s.tr}</small>

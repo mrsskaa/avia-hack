@@ -1,4 +1,5 @@
-import { DEPTH, dateOf } from '@/data/northway'
+import type { ApiForecastPoint } from '@/api/types'
+import { dm } from '@/lib/format'
 
 const W = 380
 const H = 170
@@ -6,29 +7,69 @@ const L = 34
 const R = 6
 const T = 10
 const B = 22
-const x = (d: number) => L + (d / 77) * (W - L - R)
-const y = (v: number) => T + (1 - (v - 150) / 230) * (H - T - B)
-const pts = (items: { d: number; v: number }[]) =>
-  items.map((p) => x(p.d) + ',' + y(p.v)).join(' ')
 
-/** Мини-график глубины в карточке поставки: наблюдения, прогноз, диапазон и день прохода по плану. */
-export function MiniChart({ passDay }: { passDay: number }) {
-  const forecast = DEPTH.filter((p) => p.d >= 21)
+const dayNo = (iso: string) => Math.round(Date.parse(iso) / 86_400_000)
+
+interface Props {
+  points: ApiForecastPoint[]
+  threshold: number | null
+  passDate: string | null
+  windowCloses: string | null
+}
+
+/** Мини-график глубины в карточке поставки: измерения, прогноз с диапазоном, порог осадки и день прохода по плану. */
+export function MiniChart({
+  points,
+  threshold,
+  passDate,
+  windowCloses,
+}: Props) {
+  const pts = points.filter((p) => p.value !== null)
+  if (pts.length < 2) return null
+  const d0 = dayNo(pts[0].date)
+  const d1 = dayNo(pts[pts.length - 1].date)
+  const vals = pts.flatMap((p) => [
+    p.value!,
+    p.lower ?? p.value!,
+    p.upper ?? p.value!,
+  ])
+  if (threshold !== null) vals.push(threshold)
+  const lo = Math.floor((Math.min(...vals) - 10) / 50) * 50
+  const hi = Math.ceil((Math.max(...vals) + 10) / 50) * 50
+  const x = (iso: string) =>
+    L + ((dayNo(iso) - d0) / Math.max(1, d1 - d0)) * (W - L - R)
+  const y = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B)
+  const obs = pts.filter((p) => p.observed)
+  const fc = pts.filter((p) => !p.observed)
+  const line = (items: ApiForecastPoint[]) =>
+    items.map((p) => `${x(p.date)},${y(p.value!)}`).join(' ')
   const band =
-    forecast.map((p) => x(p.d) + ',' + y(p.hi)).join(' ') +
+    fc.map((p) => `${x(p.date)},${y(p.upper ?? p.value!)}`).join(' ') +
     ' ' +
-    forecast
+    fc
       .slice()
       .reverse()
-      .map((p) => x(p.d) + ',' + y(p.lo))
+      .map((p) => `${x(p.date)},${y(p.lower ?? p.value!)}`)
       .join(' ')
+  const ticks: number[] = []
+  for (let t = lo; t <= hi; t += 50) ticks.push(t)
+  const labels = [0, 0.25, 0.5, 0.75, 1].map(
+    (f) => pts[Math.round(f * (pts.length - 1))].date,
+  )
+  const issue = obs.length ? obs[obs.length - 1].date : null
+  const inRange = (iso: string | null) =>
+    iso !== null && dayNo(iso) >= d0 && dayNo(iso) <= d1
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
       role="img"
-      aria-label="Глубина на перекате: прогноз опускается ниже 290 см около 14.08"
+      aria-label={
+        windowCloses
+          ? `Глубина на участке: прогноз опускается ниже порога после ${dm(windowCloses)}`
+          : 'Глубина на участке: измерения и прогноз'
+      }
     >
-      {[200, 250, 300, 350].map((t) => (
+      {ticks.map((t) => (
         <g key={t}>
           <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="#E8EEF3" />
           <text
@@ -42,7 +83,7 @@ export function MiniChart({ passDay }: { passDay: number }) {
           </text>
         </g>
       ))}
-      {[0, 17, 31, 48, 62, 77].map((d) => (
+      {labels.map((d) => (
         <text
           key={d}
           x={x(d)}
@@ -51,63 +92,63 @@ export function MiniChart({ passDay }: { passDay: number }) {
           fill="#6E7889"
           textAnchor="middle"
         >
-          {dateOf(d)}
+          {dm(d)}
         </text>
       ))}
-      <polygon fill="rgba(0,180,251,.15)" points={band} />
-      <line
-        x1={L}
-        x2={W - R}
-        y1={y(290)}
-        y2={y(290)}
-        stroke="#E0393F"
-        strokeDasharray="3 3"
-      />
-      <line
-        x1={L}
-        x2={W - R}
-        y1={y(220)}
-        y2={y(220)}
-        stroke="#F5A524"
-        strokeDasharray="3 3"
-      />
+      {fc.length > 1 && <polygon fill="rgba(0,180,251,.15)" points={band} />}
+      {threshold !== null && (
+        <line
+          x1={L}
+          x2={W - R}
+          y1={y(threshold)}
+          y2={y(threshold)}
+          stroke="#E0393F"
+          strokeDasharray="3 3"
+        />
+      )}
       <polyline
         fill="none"
         stroke="#2B2D30"
         strokeWidth="2.4"
-        points={pts(DEPTH.filter((p) => p.d <= 21))}
+        points={line(obs)}
       />
       <polyline
         fill="none"
         stroke="#00B4FB"
         strokeWidth="2.4"
         strokeDasharray="5 4"
-        points={pts(forecast)}
+        points={line(fc)}
       />
-      <line
-        x1={x(21)}
-        x2={x(21)}
-        y1={T}
-        y2={H - B}
-        stroke="#2B2D30"
-        strokeDasharray="2 3"
-      />
-      <line
-        x1={x(passDay)}
-        x2={x(passDay)}
-        y1={T}
-        y2={H - B}
-        stroke="#E0393F"
-      />
-      <text
-        x={x(passDay) + 4}
-        y={T + 12}
-        fontSize="10"
-        fontWeight="700"
-        fill="#E0393F"
-      >
-        план
-      </text>
+      {issue && (
+        <line
+          x1={x(issue)}
+          x2={x(issue)}
+          y1={T}
+          y2={H - B}
+          stroke="#2B2D30"
+          strokeDasharray="2 3"
+        />
+      )}
+      {inRange(passDate) && (
+        <>
+          <line
+            x1={x(passDate!)}
+            x2={x(passDate!)}
+            y1={T}
+            y2={H - B}
+            stroke="#E0393F"
+          />
+          <text
+            x={x(passDate!) + 4}
+            y={T + 12}
+            fontSize="10"
+            fontWeight="700"
+            fill="#E0393F"
+          >
+            план
+          </text>
+        </>
+      )}
     </svg>
   )
 }
