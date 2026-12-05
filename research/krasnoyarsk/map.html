@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Красноярский край · Карта северного завоза</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="map.css">
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script defer src="catalog.js"></script>
+  <script defer src="geometry.js"></script>
+  <script defer src="simulator.js"></script>
+  <script defer src="map.js"></script>
+</head>
+<body>
+  <header>
+    <div><p class="product">NORTHWAY / ИССЛЕДОВАНИЕ</p><h1>Красноярский край</h1></div>
+    <a href="README.md">Отчёт и источники</a>
+  </header>
+  <main>
+    <section class="atlas" aria-label="Карта коридоров">
+      <div id="map" aria-label="Карта Енисея, Карского моря и притоков"></div>
+      <div class="layers" aria-label="Слои карты">
+        <button id="whole" type="button">Весь регион</button>
+        <button id="satellite" type="button" aria-pressed="false">Спутник</button>
+        <button id="gauges" type="button" aria-pressed="false">Гидропосты</button>
+        <button id="risks" type="button" aria-pressed="true">Проблемные места</button>
+      </div>
+      <div class="legend">
+        <span class="swatch marine">Морской подход</span>
+        <span class="swatch river">Реки</span>
+        <span class="swatch ok">Проходит по сценарию</span>
+        <span class="swatch review">Нужно уточнить</span>
+        <span class="swatch stop">Стоп по сценарию</span>
+      </div>
+      <noscript>Для карты и симулятора нужен JavaScript.</noscript>
+    </section>
+    <aside aria-label="Сценарии и справочник" id="panel">
+      <section>
+        <p class="product">СМП, ЕНИСЕЙ И ЭВЕНКИЯ</p>
+        <h2>Симулятор рейса</h2>
+        <p class="intro">Выберите коридор и проверьте, где рейс задержится или остановится. Расчёт использует опубликованный график 2026 года там, где он есть, и явно заданные условия сценария.</p>
+        <form id="form">
+          <label class="wide">Коридор<select id="route"></select></label>
+          <label class="wide">Пункт отправления<select id="origin"></select></label>
+          <label>Дата выхода<input type="date" id="depart" min="2026-01-01" max="2026-12-31" required></label>
+          <label>Срок доставки<input type="date" id="deadline" min="2026-01-01" max="2026-12-31" value="2026-08-15" required></label>
+          <label>Скорость, км/ч<input id="speed" type="number" min="4" max="28" value="12" required></label>
+          <label id="draft-field">Осадка на Енисее, см<input id="draft" type="number" min="60" max="700" value="250" required></label>
+          <label id="branch-field" hidden>Осадка на притоке, см<input id="branchDraft" type="number" min="50" max="500" value="200" required></label>
+          <label id="depth-field" hidden>Поправка к глубине притока, см<input id="depthChange" type="number" min="-200" max="120" value="0" required></label>
+          <label id="clearance-field" hidden>Запас под килем, см<input id="clearance" type="number" min="0" max="100" value="30" required></label>
+          <label id="ice-field">Лёд на морском подходе<select id="ice"><option value="open">Условно чистая вода</option><option value="escort">Проводка согласована</option><option value="blocked">Проход не согласован</option></select></label>
+          <label id="wait-field" hidden>Ожидание проводки, суток<input id="wait" type="number" min="0" max="30" value="4" required></label>
+          <label id="port-field">Причал Дудинки<select id="port"><option value="open">В сценарии доступен</option><option value="blocked">В сценарии недоступен</option></select></label>
+        </form>
+        <div class="actions">
+          <button type="button" id="play" class="primary">Показать рейс</button>
+          <button type="button" id="windows">Найти даты выхода</button>
+          <button type="button" id="reset">Сброс</button>
+        </div>
+        <div id="summary" class="summary" aria-live="polite"></div>
+        <div id="window-results" aria-live="polite" hidden></div>
+        <ol id="steps"></ol>
+        <p class="small">Даты и глубины вне подтверждённых участков требуют проверки. Морской путь на карте схематичен. Расчёт показывает механизмы риска и предназначен для демонстрации кейса.</p>
+      </section>
+      <section>
+        <h2>Проблемные места</h2>
+        <p class="small">Откройте запись, чтобы посмотреть место, дату и источник события.</p>
+        <div id="events"></div>
+      </section>
+      <section>
+        <h2>Порты и гидропосты</h2>
+        <div id="nodes"></div>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>

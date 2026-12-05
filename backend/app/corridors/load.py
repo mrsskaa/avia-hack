@@ -9,10 +9,13 @@ from ..config import Settings
 from ..database import create_database_engine
 from .models import corridors, navigation_records, nodes, segments, sources
 
-CATALOG_PATH = Path(__file__).with_name("data") / "yana-2026.json"
+CATALOG_DIR = Path(__file__).with_name("data")
+CATALOG_PATHS = (CATALOG_DIR / "yana-2026.json", CATALOG_DIR / "krasnoyarsk-2026.json")
 
 
 def upsert_catalog_rows(connection: Connection, table: Table, rows: list[dict]) -> None:
+    if not rows:
+        return
     date_fields = {column.name for column in table.columns if isinstance(column.type, Date)}
     for row in rows:
         for field in date_fields.intersection(row):
@@ -33,22 +36,24 @@ def upsert_catalog_rows(connection: Connection, table: Table, rows: list[dict]) 
 
 
 def load_catalog() -> None:
-    catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+    catalogs = [json.loads(path.read_text(encoding="utf-8")) for path in CATALOG_PATHS]
     engine = create_database_engine(Settings())
     try:
         with engine.begin() as connection:
-            for key, table in (
-                ("sources", sources),
-                ("corridors", corridors),
-                ("nodes", nodes),
-                ("segments", segments),
-                ("navigation_records", navigation_records),
-            ):
-                upsert_catalog_rows(connection, table, catalog[key])
+            for catalog in catalogs:
+                for key, table in (
+                    ("sources", sources),
+                    ("corridors", corridors),
+                    ("nodes", nodes),
+                    ("segments", segments),
+                    ("navigation_records", navigation_records),
+                ):
+                    upsert_catalog_rows(connection, table, catalog[key])
     finally:
         engine.dispose()
 
-    print(f"Imported Yana catalog with {len(catalog['navigation_records'])} navigation records")
+    total = sum(len(catalog["navigation_records"]) for catalog in catalogs)
+    print(f"Imported {len(catalogs)} catalogs with {total} navigation records")
 
 
 if __name__ == "__main__":

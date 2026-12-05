@@ -1,0 +1,292 @@
+{
+  "sources": [
+    {
+      "id": "krsk-erp-enisey",
+      "publisher": "Енисейское речное пароходство",
+      "title": "Линия Красноярск — Лесосибирск — Дудинка — Диксон",
+      "url": "https://www.e-river.ru/business/map/yenisei-down/",
+      "document_date": null
+    },
+    {
+      "id": "krsk-erp-lower",
+      "publisher": "Енисейское речное пароходство",
+      "title": "Судоходство по Нижней Тунгуске",
+      "url": "https://www.e-river.ru/business/map/tunguska-nizhnyaya/",
+      "document_date": null
+    },
+    {
+      "id": "krsk-captain-dudinka",
+      "publisher": "АМП Западной Арктики",
+      "title": "Сведения о морском порте Дудинка",
+      "url": "https://www.mapm.ru/Port/Dudinka",
+      "document_date": null
+    },
+    {
+      "id": "krsk-dikson",
+      "publisher": "Росморпорт",
+      "title": "Обязательные постановления в морском порту Диксон",
+      "url": "https://www.rosmorport.ru/filials/mur_news_main/1942/",
+      "document_date": null
+    },
+    {
+      "id": "krsk-at-442-r",
+      "publisher": "Росморречфлот",
+      "title": "Параметры ВВП на 2026 год, приложение 2",
+      "url": "https://xn--80adbch2buek4ak3i.xn--p1ai/uploads/rasp_kat_2026.pdf#page=43",
+      "document_date": "2025-12-30"
+    }
+  ],
+  "corridors": [
+    {
+      "id": "kara-dudinka",
+      "name": "Карское море — Дудинка",
+      "source_id": "krsk-captain-dudinka"
+    },
+    {
+      "id": "yenisey-dudinka",
+      "name": "Енисей: Красноярск — Дудинка",
+      "source_id": "krsk-erp-enisey"
+    },
+    {
+      "id": "lower-tunguska",
+      "name": "Нижняя Тунгуска: устье — Тура",
+      "source_id": "krsk-erp-lower"
+    }
+  ],
+  "nodes": [
+    {
+      "corridor_id": "kara-dudinka",
+      "id": "northKara",
+      "name": "Карское море",
+      "position": 1,
+      "source_id": "krsk-captain-dudinka"
+    },
+    {
+      "corridor_id": "kara-dudinka",
+      "id": "dikson",
+      "name": "Район порта Диксон (контрольная точка)",
+      "position": 2,
+      "source_id": "krsk-dikson"
+    },
+    {
+      "corridor_id": "kara-dudinka",
+      "id": "karaul",
+      "name": "Караул",
+      "position": 3,
+      "source_id": "krsk-erp-enisey"
+    },
+    {
+      "corridor_id": "kara-dudinka",
+      "id": "dudinka",
+      "name": "Дудинка",
+      "position": 4,
+      "source_id": "krsk-captain-dudinka"
+    },
+    {
+      "corridor_id": "yenisey-dudinka",
+      "id": "krasnoyarsk",
+      "name": "Красноярск",
+      "position": 1,
+      "source_id": "krsk-erp-enisey"
+    },
+    {
+      "corridor_id": "yenisey-dudinka",
+      "id": "lesosibirsk",
+      "name": "Лесосибирск",
+      "position": 2,
+      "source_id": "krsk-erp-enisey"
+    },
+    {
+      "corridor_id": "yenisey-dudinka",
+      "id": "bor",
+      "name": "Бор / устье Подкаменной Тунгуски",
+      "position": 3,
+      "source_id": "krsk-erp-enisey"
+    },
+    {
+      "corridor_id": "yenisey-dudinka",
+      "id": "turukhansk",
+      "name": "Туруханск / устье Нижней Тунгуски",
+      "position": 4,
+      "source_id": "krsk-erp-enisey"
+    },
+    {
+      "corridor_id": "yenisey-dudinka",
+      "id": "big-medvezhiy",
+      "name": "Ухвостье острова Большой Медвежий",
+      "position": 5,
+      "source_id": "krsk-at-442-r"
+    },
+    {
+      "corridor_id": "yenisey-dudinka",
+      "id": "dudinka",
+      "name": "Дудинка",
+      "position": 6,
+      "source_id": "krsk-captain-dudinka"
+    },
+    {
+      "corridor_id": "lower-tunguska",
+      "id": "mouth",
+      "name": "Устье Нижней Тунгуски",
+      "position": 1,
+      "source_id": "krsk-erp-lower"
+    },
+    {
+      "corridor_id": "lower-tunguska",
+      "id": "noginsk",
+      "name": "Ногинск",
+      "position": 2,
+      "source_id": "krsk-at-442-r"
+    },
+    {
+      "corridor_id": "lower-tunguska",
+      "id": "tura",
+      "name": "Тура",
+      "position": 3,
+      "source_id": "krsk-erp-lower"
+    }
+  ],
+  "segments": [
+    {
+      "corridor_id": "kara-dudinka",
+      "id": "kara-dikson",
+      "position": 1,
+      "from_node_id": "northKara",
+      "to_node_id": "dikson",
+      "length_km": null,
+      "waterway": "Карское море",
+      "source_id": "krsk-captain-dudinka"
+    },
+    {
+      "corridor_id": "kara-dudinka",
+      "id": "dikson-karaul",
+      "position": 2,
+      "from_node_id": "dikson",
+      "to_node_id": "karaul",
+      "length_km": 501,
+      "waterway": "Енисейский залив и устье Енисея",
+      "source_id": "krsk-erp-enisey"
+    },
+    {
+      "corridor_id": "kara-dudinka",
+      "id": "karaul-dudinka",
+      "position": 3,
+      "from_node_id": "karaul",
+      "to_node_id": "dudinka",
+      "length_km": 178,
+      "waterway": "Енисей",
+      "source_id": "krsk-erp-enisey"
+    },
+    {
+      "corridor_id": "yenisey-dudinka",
+      "id": "kras-leso",
+      "position": 1,
+      "from_node_id": "krasnoyarsk",
+      "to_node_id": "lesosibirsk",
+      "length_km": 375,
+      "waterway": "Енисей",
+      "source_id": "krsk-erp-enisey"
+    },
+    {
+      "corridor_id": "yenisey-dudinka",
+      "id": "leso-bor",
+      "position": 2,
+      "from_node_id": "lesosibirsk",
+      "to_node_id": "bor",
+      "length_km": 514,
+      "waterway": "Енисей",
+      "source_id": "krsk-erp-enisey"
+    },
+    {
+      "corridor_id": "yenisey-dudinka",
+      "id": "bor-turukhansk",
+      "position": 3,
+      "from_node_id": "bor",
+      "to_node_id": "turukhansk",
+      "length_km": 561,
+      "waterway": "Енисей",
+      "source_id": "krsk-erp-enisey"
+    },
+    {
+      "corridor_id": "yenisey-dudinka",
+      "id": "turukhansk-big-medvezhiy",
+      "position": 4,
+      "from_node_id": "turukhansk",
+      "to_node_id": "big-medvezhiy",
+      "length_km": null,
+      "waterway": "Енисей",
+      "source_id": "krsk-at-442-r"
+    },
+    {
+      "corridor_id": "yenisey-dudinka",
+      "id": "big-medvezhiy-dudinka",
+      "position": 5,
+      "from_node_id": "big-medvezhiy",
+      "to_node_id": "dudinka",
+      "length_km": 263,
+      "waterway": "Енисей",
+      "source_id": "krsk-at-442-r"
+    },
+    {
+      "corridor_id": "lower-tunguska",
+      "id": "mouth-noginsk",
+      "position": 1,
+      "from_node_id": "mouth",
+      "to_node_id": "noginsk",
+      "length_km": 290,
+      "waterway": "Нижняя Тунгуска",
+      "source_id": "krsk-at-442-r"
+    },
+    {
+      "corridor_id": "lower-tunguska",
+      "id": "noginsk-tura",
+      "position": 2,
+      "from_node_id": "noginsk",
+      "to_node_id": "tura",
+      "length_km": 577,
+      "waterway": "Нижняя Тунгуска",
+      "source_id": "krsk-at-442-r"
+    }
+  ],
+  "navigation_records": [
+    {
+      "corridor_id": "yenisey-dudinka",
+      "id": "big-medvezhiy-dudinka-plan-2026",
+      "segment_id": "big-medvezhiy-dudinka",
+      "kind": "planned_channel_depth",
+      "starts_on": "2026-06-15",
+      "ends_on": "2026-10-04",
+      "depth_cm": 350,
+      "max_draft_cm": null,
+      "note": "Плановый габарит. Опорный пост Игарка, проектная отметка 75 см над нулём графика.",
+      "source_id": "krsk-at-442-r",
+      "source_reference": "Приложение 2, строка 937."
+    },
+    {
+      "corridor_id": "lower-tunguska",
+      "id": "mouth-noginsk-plan-2026",
+      "segment_id": "mouth-noginsk",
+      "kind": "planned_channel_depth",
+      "starts_on": "2026-06-05",
+      "ends_on": "2026-07-05",
+      "depth_cm": 290,
+      "max_draft_cm": null,
+      "note": "Плановый габарит. Пост Большой Порог, проектная отметка 880 см над нулём графика.",
+      "source_id": "krsk-at-442-r",
+      "source_reference": "Приложение 2, строка 953."
+    },
+    {
+      "corridor_id": "lower-tunguska",
+      "id": "noginsk-tura-plan-2026",
+      "segment_id": "noginsk-tura",
+      "kind": "planned_channel_depth",
+      "starts_on": "2026-06-05",
+      "ends_on": "2026-07-05",
+      "depth_cm": 270,
+      "max_draft_cm": null,
+      "note": "Плановый габарит. Пост Тура, проектная отметка 680 см над нулём графика.",
+      "source_id": "krsk-at-442-r",
+      "source_reference": "Приложение 2, строка 952."
+    }
+  ]
+}
