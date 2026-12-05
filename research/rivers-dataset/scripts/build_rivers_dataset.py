@@ -81,14 +81,12 @@ SNAP_RADIUS, SNAP_STEP = 0.10, 0.05
 
 # ---------------- сеть ----------------
 def _ssl_context():
-    """Проверка сертификатов остаётся включённой. Берём свежий набор корневых сертификатов:
-    certifi, если установлен, иначе файл cacert.pem рядом со скриптом (набор Mozilla из certifi)."""
+    """Проверка сертификатов остаётся включённой: certifi, если установлен, иначе системные сертификаты."""
     try:
         import certifi
-        cafile = certifi.where()
+        ctx = ssl.create_default_context(cafile=certifi.where())
     except ImportError:
-        cafile = str(pathlib.Path(__file__).resolve().parent / "cacert.pem")
-    ctx = ssl.create_default_context(cafile=cafile)
+        ctx = ssl.create_default_context()
     if hasattr(ssl, "VERIFY_X509_TRUSTED_FIRST"):
         ctx.verify_flags |= ssl.VERIFY_X509_TRUSTED_FIRST
     return ctx
