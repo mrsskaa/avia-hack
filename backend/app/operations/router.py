@@ -111,9 +111,8 @@ def get_forecast(
 def create_calculation(body: CalculationRequest, conn: Db, response: Response):
     """Синхронный расчёт корректировок. Повтор на тех же входах возвращает сохранённый расчёт с тем же id."""
     ctx = shipment_context(conn, body.shipment_id)
-    before = conn.execute(select(calculations.c.id)).scalars().all()
-    out = service.create_calculation(conn, ctx, body.shipment_id, body.as_of)
-    if out["id"] in before:
+    out, created = service.create_calculation(conn, ctx, body.shipment_id, body.as_of)
+    if not created:
         response.status_code = 200
     return out
 

@@ -232,13 +232,13 @@ def snapshot(inp) -> dict:
     )
 
 
-def create_calculation(conn: Connection, ctx: CorridorContext, shipment_id: str, as_of: date) -> dict:
+def create_calculation(conn: Connection, ctx: CorridorContext, shipment_id: str, as_of: date) -> tuple[dict, bool]:
     inp = ctx.calc_input(shipment_id, as_of)
     snap = snapshot(inp)
     digest = hashlib.sha256(json.dumps(snap, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     existing = conn.execute(select(calculations).where(calculations.c.input_hash == digest)).mappings().one_or_none()
     if existing:
-        return calculation_out(conn, existing)
+        return calculation_out(conn, existing), False
     result = calculate(inp)
     calc_id = str(uuid.uuid4())
     stmt = insert(calculations).values(
@@ -259,7 +259,7 @@ def create_calculation(conn: Connection, ctx: CorridorContext, shipment_id: str,
             [{"calculation_id": calc_id, "id": v["id"], "position": i, "payload": _jsonable(v)} for i, v in enumerate(result["variants"])],
         )
     row = conn.execute(select(calculations).where(calculations.c.input_hash == digest)).mappings().one()
-    return calculation_out(conn, row)
+    return calculation_out(conn, row), inserted is not None
 
 
 def calculation_out(conn: Connection, row) -> dict:

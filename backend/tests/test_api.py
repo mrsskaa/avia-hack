@@ -113,3 +113,15 @@ def test_forecast_endpoints(client):
     assert raw["availability"] == "no_data"
     none = client.get("/api/v1/shipments/NH-031/forecast").json()
     assert none["segments"] == []
+
+
+def test_parallel_calculations_create_one_result(client):
+    from concurrent.futures import ThreadPoolExecutor
+
+    def request_calculation(_):
+        return client.post("/api/v1/calculations", json={"shipment_id": "NH-014", "as_of": "2026-08-06"})
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        responses = list(pool.map(request_calculation, range(4)))
+    assert sorted(r.status_code for r in responses) == [200, 200, 200, 201]
+    assert len({r.json()["id"] for r in responses}) == 1
