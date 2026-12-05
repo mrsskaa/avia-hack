@@ -550,7 +550,7 @@ export function ShipmentCard({ s }: { s: Shipment }) {
       </div>
       {ptab === 'card' && attention && (
         <div className="cd-f">
-          <button className="btn btn-primary" onClick={() => setPtab('vars')}>
+          <button className="btn btn-outline" onClick={() => setPtab('vars')}>
             Рассмотреть варианты{' '}
             <span className="arr">
               <Icon name="right" />

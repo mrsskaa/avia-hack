@@ -56,13 +56,30 @@ const TILE_SOURCES: { url: string; options: L.TileLayerOptions }[] = [
     options: { attribution: 'Карта © Esri, HERE, Garmin, OpenStreetMap' },
   },
 ]
+/** Тёмные подложки для тёмной темы рабочего места. */
+const DARK_TILE_SOURCES: { url: string; options: L.TileLayerOptions }[] = [
+  {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    options: { attribution: 'Карта © Esri, HERE, Garmin, OpenStreetMap' },
+  },
+  {
+    url: 'https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}.png',
+    options: { attribution: `${OSM} © CARTO`, subdomains: 'abcd' },
+  },
+]
 const SWITCH_AFTER_ERRORS = 4
+
+const isDark = () =>
+  document.documentElement.dataset.theme === 'dark' &&
+  window.location.pathname.startsWith('/app')
+
+const tileLayers = new WeakMap<L.Map, L.TileLayer>()
 
 /** Контуры суши (Natural Earth 1:50m), встроены в бандл: видны, даже если ни один тайл-сервер не ответил. */
 const LAND = land as [number, number][][][]
 
-function addTiles(map: L.Map, index = 0): void {
-  const source = TILE_SOURCES[index]
+function addTiles(map: L.Map, index = 0, dark = isDark()): void {
+  const source = (dark ? DARK_TILE_SOURCES : TILE_SOURCES)[index]
   if (!source) return
   let loaded = 0
   let errors = 0
@@ -78,10 +95,29 @@ function addTiles(map: L.Map, index = 0): void {
       errors += 1
       if (loaded === 0 && errors === SWITCH_AFTER_ERRORS) {
         map.removeLayer(layer)
-        addTiles(map, index + 1)
+        addTiles(map, index + 1, dark)
       }
     })
     .addTo(map)
+  tileLayers.set(map, layer)
+}
+
+/** Меняет подложку при переключении темы. */
+function watchTheme(map: L.Map): void {
+  let dark = isDark()
+  const obs = new MutationObserver(() => {
+    const next = isDark()
+    if (next === dark) return
+    dark = next
+    const old = tileLayers.get(map)
+    if (old) map.removeLayer(old)
+    addTiles(map, 0, dark)
+  })
+  obs.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme'],
+  })
+  map.on('unload', () => obs.disconnect())
 }
 
 const reducedMotion = () =>
@@ -120,6 +156,7 @@ export function createMap(el: HTMLElement, interactive: boolean): MapHandle {
     attribution: NE,
   }).addTo(map)
   addTiles(map)
+  watchTheme(map)
 
   return { map, group: L.layerGroup().addTo(map) }
 }
@@ -271,6 +308,7 @@ export function paint(handle: MapHandle, o: PaintOptions = {}): void {
         ? L.latLngBounds(selPts)
         : L.latLngBounds(geo.bounds)
     const pad = o.pad ?? { tl: [24, 24], br: [24, 24] }
+    map.invalidateSize({ pan: false })
     const size = map.getSize()
     if (!size.x || !size.y) return
     // Панели превью сжимаются на мобильных устройствах вместе с картой.
