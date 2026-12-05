@@ -1,0 +1,3 @@
+﻿river,river_ru,point,name_ru,lat,lon,kind,rarctic_id,obs_q,era5_lat,era5_lon,glofas_lat,glofas_lon,glofas_mean_jja_1998,obs_ref_jja,snap_method,days,first_date,last_date,q_p20_jul_sep,q_median_aug
+aldan,Алдан,okhotsky_perevoz,Охотский Перевоз (у Хандыги),61.87,135.5,gauge,6235,4245,61.87,135.5,61.775,135.425,10040.7,9052.7,наблюдения июнь–август 1998 (виртуальный пост),10926,1997-01-01,2026-11-30,4818.5,6651.8
+aldan,Алдан,verkhoyansky_perevoz,Верхоянский Перевоз,63.32,132.02,gauge,6236,5246,63.32,132.02,63.275,132.125,13004.7,12640.0,наблюдения июнь–август 1998 (виртуальный пост),10926,1997-01-01,2026-11-30,6560.4,9098.1
