@@ -10,15 +10,16 @@ import math
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 
+from ..finance import service as finance_rule
 from .domain import Booking, CalcInput, Leg, Unavailability, Vessel
 
-ALGORITHM_VERSION = "northway-calc-1.0"
+ALGORITHM_VERSION = "northway-calc-1.2"
 MAX_SHIFT_VARIANTS = 2
 MAX_TRIPS = 4
 
 RANKING_RULE = (
     "Сначала варианты, в которых проход возможен. Затем больше тонн к плановому сроку, "
-    "меньше недовоза, более ранняя дата завершения. Варианты с известной стоимостью идут "
+    "меньше недовоза. При сигнале ML предпочтителен более ранний проход проблемного плеча, затем более раннее завершение. Варианты с известной стоимостью идут "
     "раньше неизвестной, затем дешевле. При равенстве меньше затронутых поставок, затем по id."
 )
 
@@ -731,10 +732,20 @@ def rank_key(v: Variant, inp: CalcInput, delivered: float) -> tuple:
     total = v.tonnes_by(inp, date.max, delivered)
     completion = v.completion() or date.max
     cost = v.cost()
+    # При равной доставке приоритет получает вариант с меньшим ожиданием прохода
+    # у поста с активным сигналом. За пределами горизонта варианты равнозначны.
+    wait_days = 0
+    for lot in v.lots:
+        for step in lot.chain.steps:
+            signal = inp.low_water_signals.get(step.leg_id)
+            if signal and step.depart_on and signal["level"] != "normal":
+                horizon = max(h["horizon_days"] for h in signal["horizons"] if h["alarm"])
+                wait_days = max(wait_days, min(horizon, max(0, (step.depart_on - date.fromisoformat(signal["as_of"])).days)))
     return (
         status_rank,
         -round(by_due),
         round(inp.shipment.volume_t - total),
+        wait_days,
         completion,
         0 if cost is not None else 1,
         cost if cost is not None else 0,
@@ -744,7 +755,84 @@ def rank_key(v: Variant, inp: CalcInput, delivered: float) -> tuple:
 
 
 def describe_status(inp: CalcInput, pos: Position, base: Variant) -> dict:
-    """Статус поставки по исходному плану на дату решения."""
+    """Статус поставки по исходному плану на дату решения с учётом финансового правила."""
+    out = plan_status(inp, pos, base)
+    fin = finance_check(inp, pos, base)
+    out["finance"] = fin
+    if fin and fin["impact"] and out["status"] == "on_track":
+        out.update(status="risk", reason=fin["reason"], problem_leg=fin["leg_id"], planned_passage_on=fin["shifted_depart_on"],
+                   cause="finance")
+    return out
+
+
+WINDOW_CAUSE = {"water": "маловодье", "ice": "ледостав", "water_and_ice": "маловодье и ледостав"}
+
+
+def finance_check(inp: CalcInput, pos: Position, base: Variant) -> dict | None:
+    """Финансы → сдвиг отгрузки → проверка: срок поставки, навигация по каталогу, закрытие окна по ML.
+
+    Только для груза, который ещё не отгружен: после выхода судна финансы на проход не влияют.
+    Сдвиг переносится на всю цепочку целиком (допущение: суда и глубины те же).
+    """
+    if inp.finance is None or pos.delivered_t >= inp.shipment.volume_t - 0.5:
+        return None
+    if any(e.kind == "departed" and e.known_at <= inp.decision_at for e in inp.shipment.events):
+        return None
+    first = [lp.chain.steps[0] for lp in base.lots if lp.chain.steps]
+    planned = min((st.depart_on for st in first if st.depart_on), default=None) or next(
+        (p.depart_on for p in inp.shipment.plan if p.depart_on), None)
+    res = finance_rule.assess(inp.finance, inp.as_of, planned)
+    res |= {"impact": [], "reason": "", "leg_id": None, "shifted_depart_on": None, "ready_by": None}
+    if res["status"] == "ok":
+        return res
+    issues = "; ".join(
+        i["label"] + (f", ожидается {fmt_day(i['expected_on'])}" if i["expected_on"] else ", срок неизвестен")
+        for i in res["issues"])
+    if res["status"] == "blocked":
+        res["impact"].append("Дата готовности груза к отгрузке неизвестна")
+        res["reason"] = f"Финансы: {issues}. Отгрузка не может быть запланирована"
+        return res
+    shift = res["shift_days"]
+    if shift <= 0:
+        res["reason"] = f"Финансы: {issues}. На плановую отгрузку не влияет"
+        return res
+    res["shifted_depart_on"] = (planned + timedelta(days=shift)) if planned else None
+    completion = base.completion()
+    if completion and planned:
+        # Самая поздняя готовность груза, при которой цепочка ещё успевает к сроку.
+        res["ready_by"] = planned + timedelta(days=(inp.shipment.due_on - completion).days)
+    if completion and completion + timedelta(days=shift) > inp.shipment.due_on:
+        res["impact"].append(
+            f"груз придёт около {fmt_day(completion + timedelta(days=shift))}, позже срока {fmt_day(inp.shipment.due_on)}")
+    for lp in base.lots:
+        for st in lp.chain.steps:
+            leg = inp.legs[st.leg_id]
+            if leg.mode != "river" or st.depart_on is None:
+                continue
+            moved = st.depart_on + timedelta(days=shift)
+            if leg.open_to and moved > leg.open_to:
+                res["impact"].append(f"выход на «{leg.name}» {fmt_day(moved)} — после закрытия навигации {fmt_day(leg.open_to)}")
+                res["leg_id"] = res["leg_id"] or leg.id
+            sig = inp.low_water_signals.get(leg.id)
+            if sig and sig["level"] != "normal":
+                h = min(x["horizon_days"] for x in sig["horizons"] if x["alarm"])
+                closes_by = date.fromisoformat(sig["as_of"]) + timedelta(days=h)
+                if st.depart_on <= closes_by < moved:
+                    cause = WINDOW_CAUSE.get(sig.get("cause") or "water", "маловодье")
+                    res["impact"].append(
+                        f"проход «{leg.name}» сдвигается на {fmt_day(moved)} — за пределы {h} сут, в которые по ML "
+                        f"вероятно закрытие окна ({cause}, пост {sig['name']})")
+                    res["leg_id"] = res["leg_id"] or leg.id
+    res["impact"] = list(dict.fromkeys(res["impact"]))
+    tail = ("; ".join(res["impact"])) if res["impact"] else "на срок поставки не влияет"
+    res["reason"] = f"Финансы: {issues}. Отгрузка сдвигается на {shift} сут: {tail}"
+    if res["impact"] and res["ready_by"]:
+        res["reason"] += f". Чтобы успеть к сроку, груз должен быть готов к отгрузке не позже {fmt_day(res['ready_by'])}"
+    return res
+
+
+def plan_status(inp: CalcInput, pos: Position, base: Variant) -> dict:
+    """Статус поставки по исходному плану на дату решения (без финансов)."""
     s = inp.shipment
     out: dict = {"problem_leg": None, "window_closes_on": None, "planned_passage_on": None}
     if pos.delivered_t >= s.volume_t - 0.5:
@@ -834,6 +922,10 @@ def calculate(inp: CalcInput) -> dict:
         result_status, reason = "not_needed", "Груз доставлен"
     elif status["status"] == "no_data":
         result_status, reason = "insufficient_data", status["reason"]
+    elif needs and status.get("cause") == "finance":
+        # Исходный план по логистике в порядке: перестановка судов и дат не поможет, пока груз не готов.
+        result_status = "no_feasible_alternative"
+        reason = "Причина риска — финансы: варианты перевозки не помогут, пока груз не готов к отгрузке. Нужно ускорить оплату или подписание контракта."
     elif needs:
         lot_idx = next(
             (i for i, lp in enumerate(base.lots) if lp.chain.status != "ok"),
@@ -961,6 +1053,10 @@ def variant_payload(inp: CalcInput, v: Variant, delivered: float) -> dict:
         if lp.chain.status == "ok" and not any(inp.legs[st.leg_id].mode == "winter_road" for st in lp.chain.steps):
             water += lp.lot.tonnes
     limits = list(v.limits)
+    for station in {sig["point_id"]: sig for lid, sig in inp.low_water_signals.items() if lid in legs}.values():
+        if station["level"] != "normal":
+            cause = WINDOW_CAUSE.get(station.get("cause") or "water", "маловодье")
+            limits.append(f"ML: риск {'маловодья' if cause == 'маловодье' else 'закрытия окна (' + cause + ')'} у поста {station['name']}. При равном объёме доставки предпочтителен ранний проход.")
     prob = v.problem()
     if prob:
         limits.insert(0, prob.reason)

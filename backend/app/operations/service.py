@@ -94,6 +94,7 @@ def summary(ctx: CorridorContext, shipment_id: str, as_of: date, detail: bool = 
         "due_on": s.due_on,
         "status": st["status"],
         "status_reason": st["reason"],
+        "finance": st.get("finance"),
         "completion_on": ev["completion_on"],
         "problem_leg_id": st["problem_leg"],
         "window_closes_on": st["window_closes_on"],
@@ -158,11 +159,12 @@ def shipment_forecast(ctx: CorridorContext, shipment_id: str, as_of: date) -> di
     st = ev["status"]
     s = ctx.shipments[shipment_id]
     leg_id = st["problem_leg"]
+    remaining = {p.leg_id for p in s.plan[min((lot.plan_index for lot in ev["lots"]), default=len(s.plan)):]}
+    signals = list({sig["point_id"]: sig for lid, sig in inp.low_water_signals.items() if lid in remaining}.values())
     if leg_id is None:
-        remaining = {p.leg_id for p in s.plan[min((lot.plan_index for lot in ev["lots"]), default=len(s.plan)):]}
         leg_id = next((p.leg_id for p in s.plan if p.leg_id in remaining and ctx.legs[p.leg_id].depth_checked), None)
     if leg_id is None:
-        return {"shipment_id": s.id, "as_of": as_of, "leg_id": None, "leg_name": None, "draft_cm": None, "threshold_cm": None, "planned_passage_on": None, "window_closes_on": None, "segments": []}
+        return {"shipment_id": s.id, "as_of": as_of, "leg_id": None, "leg_name": None, "draft_cm": None, "threshold_cm": None, "planned_passage_on": None, "window_closes_on": None, "segments": [], "low_water_signals": signals}
     leg = ctx.legs[leg_id]
     step = next((x for lot in ev["base"]["lots"] for x in lot["steps"] if x["leg_id"] == leg_id), None)
     draft = step["draft_cm"] if step else None
@@ -170,6 +172,7 @@ def shipment_forecast(ctx: CorridorContext, shipment_id: str, as_of: date) -> di
     return {
         "shipment_id": s.id,
         "as_of": as_of,
+        "low_water_signals": signals,
         "leg_id": leg.id,
         "leg_name": leg.name,
         "draft_cm": draft,
@@ -227,8 +230,10 @@ def snapshot(inp) -> dict:
             "vessels": inp.vessels,
             "bookings": inp.bookings,
             "forecasts": inp.forecasts,
+            "low_water_signals": inp.low_water_signals,
             "parameters": inp.parameters,
         }
+        | ({"finance": inp.finance} if inp.finance is not None else {})
     )
 
 

@@ -2750,7 +2750,8 @@ path.lf-win {
   padding: 16px 18px 18px;
   scrollbar-width: thin;
 }
-.cd-b > * + * {
+.cd-b > * + *,
+.shipment-tab-content > * + * {
   margin-top: 16px;
 }
 .hero-stat {
@@ -3909,6 +3910,29 @@ table.tb {
 }
 .fold[open] > summary {
   margin-bottom: 10px;
+}
+
+.assistant-suggestions,
+.assistant-question {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.assistant-replies:not(:empty),
+.assistant-question {
+  margin-top: 12px;
+}
+.assistant-question input {
+  flex: 1;
+  min-width: 130px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  color: var(--ink);
+}
+.shipment-assistant button:disabled {
+  opacity: 0.6;
 }
 
 /* Обозначения: свёрнуты, раскрываются при наведении */
