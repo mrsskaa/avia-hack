@@ -7,6 +7,8 @@ from datetime import date, datetime, time, timedelta, timezone
 
 from sqlalchemy import Connection, select
 
+from ..finance import service as finance
+from ..window import service as window
 from ..corridors.models import navigation_records, sources
 from .domain import (
     Booking,
@@ -87,6 +89,21 @@ class CorridorContext:
             for b in self.bookings
         )
         meta = {sid: (s.cargo, s.category) for sid, s in self.shipments.items()}
+        # Региональные сигналы агрегатора окна для речных плеч у соответствующего гидропоста:
+        # модель воды, а при ICE_EXPERIMENT_ENABLED=true с 15.08 по 31.10 — вода и лёд.
+        stations = {"ust-kuyga": "dzhangky", "yakutsk": "tabaga"}
+        signals = {}
+        # Для утреннего решения используем последний завершённый день наблюдений.
+        observed_on = as_of - timedelta(days=1)
+        for leg in self.legs.values():
+            if leg.mode != "river" or self.corridor_id != "yana":
+                continue
+            station = stations.get(leg.from_node) or stations.get(leg.to_node)
+            if station and observed_on.year >= 2026:
+                try:
+                    signals[leg.id] = window.signal(station, observed_on, "until_2025")
+                except window.WindowDataError:
+                    pass
         return CalcInput(
             self.corridor_id,
             decision_at,
@@ -98,6 +115,8 @@ class CorridorContext:
             forecasts,
             self.parameters,
             meta,
+            signals,
+            finance.record(self.corridor_id, shipment_id, as_of),
         )
 
 

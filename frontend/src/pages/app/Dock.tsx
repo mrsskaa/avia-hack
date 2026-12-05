@@ -65,7 +65,7 @@ export function Dock({ onCollapse }: { onCollapse: () => void }) {
               />
               <polyline
                 fill="none"
-                stroke="#2B2D30"
+                style={{ stroke: 'var(--ink)' }}
                 strokeWidth="2"
                 points={line(true)}
               />

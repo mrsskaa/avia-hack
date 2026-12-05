@@ -1,0 +1,525 @@
+{
+  "model": {
+    "water": "risk-logit-1.0/until_2025",
+    "aggregator": "window-aggregator-1.0",
+    "thresholds": {
+      "14": 0.3,
+      "30": 0.53
+    }
+  },
+  "real_facts": [
+    {
+      "fact": "Яна: план завоза более 148 тыс. т, доставлено 107 тыс. т; проблемы — лёд, нагонные ветры, частые штормы",
+      "source": "Министр МЧС РС(Я) Д. Лепчиков, круглый стол Ил Тумэн, RuNews24, 19.10.2026",
+      "url": "https://runews24.ru/yakutsk/19/10/2026/v-yakutii-podveli-itogi-severnogo-zavoza-osnovnyie-problemyi-svyazanyi-s-finansirovaniem-i-melkovodem"
+    },
+    {
+      "fact": "Индигирка: план более 51 тыс. т, доставлено 36 тыс. т; суда «Сибирский» и «Ленанефть» не прошли перекаты даже порожними",
+      "source": "там же",
+      "url": "https://runews24.ru/yakutsk/19/10/2026/v-yakutii-podveli-itogi-severnogo-zavoza-osnovnyie-problemyi-svyazanyi-s-finansirovaniem-i-melkovodem"
+    },
+    {
+      "fact": "Недовезённое доставят зимниками: более 210 единиц техники и более 1,4 млрд ₽ дополнительного финансирования; ГУП «ЖКХ РС(Я)» должно ЛОРП 2,225 млрд ₽",
+      "source": "Yakutia.Info, 20.10.2026",
+      "url": "https://yakutia.info/news/v-il-tumene-obsudili-sryv-severnogo-zavoza-216218"
+    },
+    {
+      "fact": "Причины — критическое маловодье, запоздалая отправка грузов и логистика; на Яне — позднее прибытие грузов в Нижнеянск, обмеление и шуга",
+      "source": "InfraNews, 14.10.2026",
+      "url": "https://www.infranews.ru/novosti/71703-severnyj-zavoz-v-arkticheskie-rajony-yakutii-zavershilsya-s-nedopostavkami/"
+    }
+  ],
+  "logistics_note": "Партии, даты, сроки в пути и тарифы — синтетика демо (ТЗ допускает). Гидрология, модели и итог сезона — реальные.",
+  "rivers": {
+    "yana": {
+      "name": "Яна",
+      "post": "dzhangky",
+      "q_nav_m3s": 511.0,
+      "plan_t": 148000,
+      "delivered_t": 107000,
+      "undelivered_t": 41000,
+      "peak": "2026-05-29",
+      "closure_fact": "2026-09-25",
+      "aggregator": {
+        "watch": "2026-08-30",
+        "alarm": "2026-09-03",
+        "ice_joins": "2026-09-09",
+        "lead_watch_days": 26,
+        "lead_alarm_days": 22
+      },
+      "water_only": {
+        "watch": "2026-08-24",
+        "alarm": "2026-09-03",
+        "lead_watch_days": 32,
+        "lead_alarm_days": 22
+      },
+      "finance_flag": "2026-07-15",
+      "lead_finance_days": 72
+    },
+    "indigirka": {
+      "name": "Индигирка",
+      "post": "vorontsovo",
+      "q_nav_m3s": 1693.0,
+      "plan_t": 51000,
+      "delivered_t": 36000,
+      "undelivered_t": 15000,
+      "peak": "2026-06-04",
+      "closure_fact": "2026-09-24",
+      "aggregator": {
+        "watch": "2026-09-04",
+        "alarm": "2026-09-11",
+        "ice_joins": "2026-09-07",
+        "lead_watch_days": 20,
+        "lead_alarm_days": 13
+      },
+      "water_only": {
+        "watch": "2026-08-26",
+        "alarm": "2026-09-10",
+        "lead_watch_days": 29,
+        "lead_alarm_days": 14
+      },
+      "finance_flag": "2026-07-15",
+      "lead_finance_days": 71
+    }
+  },
+  "as_is": {
+    "total_rub": 2991000000,
+    "undelivered_by_river_t": 56000,
+    "extra_vs_river_rub": 1431000000,
+    "rows": [
+      {
+        "id": "YA-01",
+        "river": "yana",
+        "cargo": "ГСМ для котельных",
+        "category": 1,
+        "tonnes": 14000,
+        "planned": "2026-07-20",
+        "ready": "2026-07-25",
+        "finance": "оплачено",
+        "assumption": true,
+        "departure": "2026-07-25",
+        "mode": "река",
+        "cost_rub": 280000000
+      },
+      {
+        "id": "YA-02",
+        "river": "yana",
+        "cargo": "Уголь (Джебарики-Хая)",
+        "category": 1,
+        "tonnes": 16000,
+        "planned": "2026-08-01",
+        "ready": "2026-09-14",
+        "finance": "долг перед перевозчиком, перебои с отгрузкой на разрезе",
+        "assumption": true,
+        "departure": "2026-09-14",
+        "mode": "зимник, внепланово (+хранение, перевалка)",
+        "cost_rub": 720000000
+      },
+      {
+        "id": "YA-03",
+        "river": "yana",
+        "cargo": "Дизтопливо для ДЭС",
+        "category": 1,
+        "tonnes": 15000,
+        "planned": "2026-08-10",
+        "ready": "2026-09-12",
+        "finance": "предоплата перевозчику просрочена",
+        "assumption": true,
+        "departure": "2026-09-12",
+        "mode": "зимник, внепланово (+хранение, перевалка)",
+        "cost_rub": 675000000
+      },
+      {
+        "id": "YA-04",
+        "river": "yana",
+        "cargo": "Уголь, резерв котельных",
+        "category": 2,
+        "tonnes": 9800,
+        "planned": "2026-08-20",
+        "ready": "2026-09-18",
+        "finance": "предоплата просрочена",
+        "assumption": true,
+        "departure": "2026-09-18",
+        "mode": "зимник, внепланово (+хранение, перевалка)",
+        "cost_rub": 441000000
+      },
+      {
+        "id": "YA-05",
+        "river": "yana",
+        "cargo": "Продукты",
+        "category": 1,
+        "tonnes": 200,
+        "planned": "2026-08-25",
+        "ready": "2026-09-15",
+        "finance": "оплата задержана",
+        "assumption": true,
+        "departure": "2026-09-15",
+        "mode": "срочная авиация",
+        "cost_rub": 40000000
+      },
+      {
+        "id": "IN-01",
+        "river": "indigirka",
+        "cargo": "ГСМ для котельных",
+        "category": 1,
+        "tonnes": 8000,
+        "planned": "2026-07-25",
+        "ready": "2026-07-28",
+        "finance": "оплачено",
+        "assumption": true,
+        "departure": "2026-07-28",
+        "mode": "река",
+        "cost_rub": 160000000
+      },
+      {
+        "id": "IN-02",
+        "river": "indigirka",
+        "cargo": "Уголь",
+        "category": 1,
+        "tonnes": 9000,
+        "planned": "2026-08-05",
+        "ready": "2026-09-10",
+        "finance": "долг перед перевозчиком",
+        "assumption": true,
+        "departure": "2026-09-10",
+        "mode": "зимник, внепланово (+хранение, перевалка)",
+        "cost_rub": 405000000
+      },
+      {
+        "id": "IN-03",
+        "river": "indigirka",
+        "cargo": "Нефтепродукты",
+        "category": 1,
+        "tonnes": 6000,
+        "planned": "2026-08-15",
+        "ready": "2026-09-08",
+        "finance": "предоплата просрочена",
+        "assumption": true,
+        "departure": "2026-09-08",
+        "mode": "зимник, внепланово (+хранение, перевалка)",
+        "cost_rub": 270000000
+      }
+    ]
+  },
+  "scenarios": {
+    "base": {
+      "label": "Базовый: деньги — первым партиям под риском, по сигналу «внимание» — зимник заранее",
+      "decision_days": {
+        "yana": "2026-08-30",
+        "indigirka": "2026-09-04"
+      },
+      "finance_day": "2026-07-15",
+      "total_rub": 2202100000,
+      "saved_rub": 788900000,
+      "saved_share": 0.264,
+      "by_river_t": 44400,
+      "by_river_share": 0.569,
+      "rows": [
+        {
+          "id": "YA-01",
+          "river": "yana",
+          "cargo": "ГСМ для котельных",
+          "category": 1,
+          "tonnes": 14000,
+          "planned": "2026-07-20",
+          "ready": "2026-07-25",
+          "finance": "оплачено",
+          "assumption": true,
+          "departure": "2026-07-25",
+          "mode": "река",
+          "funded_t": 0,
+          "cost_rub": 280000000
+        },
+        {
+          "id": "IN-01",
+          "river": "indigirka",
+          "cargo": "ГСМ для котельных",
+          "category": 1,
+          "tonnes": 8000,
+          "planned": "2026-07-25",
+          "ready": "2026-07-28",
+          "finance": "оплачено",
+          "assumption": true,
+          "departure": "2026-07-28",
+          "mode": "река",
+          "funded_t": 0,
+          "cost_rub": 160000000
+        },
+        {
+          "id": "YA-02",
+          "river": "yana",
+          "cargo": "Уголь (Джебарики-Хая)",
+          "category": 1,
+          "tonnes": 16000,
+          "planned": "2026-08-01",
+          "ready": "2026-09-14",
+          "finance": "долг перед перевозчиком, перебои с отгрузкой на разрезе",
+          "assumption": true,
+          "departure": "2026-08-01",
+          "mode": "река после ранней оплаты",
+          "funded_t": 16000,
+          "decision_day": "2026-08-30",
+          "cost_rub": 344000000
+        },
+        {
+          "id": "IN-02",
+          "river": "indigirka",
+          "cargo": "Уголь",
+          "category": 1,
+          "tonnes": 9000,
+          "planned": "2026-08-05",
+          "ready": "2026-09-10",
+          "finance": "долг перед перевозчиком",
+          "assumption": true,
+          "departure": "2026-08-05",
+          "mode": "река после ранней оплаты (6400 т) + зимник по плану",
+          "funded_t": 6400,
+          "decision_day": "2026-09-04",
+          "cost_rub": 235100000
+        },
+        {
+          "id": "YA-03",
+          "river": "yana",
+          "cargo": "Дизтопливо для ДЭС",
+          "category": 1,
+          "tonnes": 15000,
+          "planned": "2026-08-10",
+          "ready": "2026-09-12",
+          "finance": "предоплата перевозчику просрочена",
+          "assumption": true,
+          "departure": null,
+          "mode": "зимник по плану",
+          "funded_t": 0,
+          "decision_day": "2026-08-30",
+          "cost_rub": 562500000
+        },
+        {
+          "id": "IN-03",
+          "river": "indigirka",
+          "cargo": "Нефтепродукты",
+          "category": 1,
+          "tonnes": 6000,
+          "planned": "2026-08-15",
+          "ready": "2026-09-08",
+          "finance": "предоплата просрочена",
+          "assumption": true,
+          "departure": null,
+          "mode": "зимник по плану",
+          "funded_t": 0,
+          "decision_day": "2026-09-04",
+          "cost_rub": 225000000
+        },
+        {
+          "id": "YA-05",
+          "river": "yana",
+          "cargo": "Продукты",
+          "category": 1,
+          "tonnes": 200,
+          "planned": "2026-08-25",
+          "ready": "2026-09-15",
+          "finance": "оплата задержана",
+          "assumption": true,
+          "departure": null,
+          "mode": "авиация по контракту",
+          "funded_t": 0,
+          "decision_day": "2026-08-30",
+          "cost_rub": 28000000
+        },
+        {
+          "id": "YA-04",
+          "river": "yana",
+          "cargo": "Уголь, резерв котельных",
+          "category": 2,
+          "tonnes": 9800,
+          "planned": "2026-08-20",
+          "ready": "2026-09-18",
+          "finance": "предоплата просрочена",
+          "assumption": true,
+          "departure": null,
+          "mode": "зимник по плану",
+          "funded_t": 0,
+          "decision_day": "2026-08-30",
+          "cost_rub": 367500000
+        }
+      ]
+    },
+    "cautious": {
+      "label": "Осторожный: денег хватает на 20% партий, действуют по «тревоге» на неделю позже, исполняют 70%",
+      "decision_days": {
+        "yana": "2026-09-10",
+        "indigirka": "2026-09-18"
+      },
+      "finance_day": "2026-07-15",
+      "total_rub": 2625320000,
+      "saved_rub": 365680000,
+      "saved_share": 0.122,
+      "by_river_t": 29840,
+      "by_river_share": 0.383,
+      "rows": [
+        {
+          "id": "YA-01",
+          "river": "yana",
+          "cargo": "ГСМ для котельных",
+          "category": 1,
+          "tonnes": 14000,
+          "planned": "2026-07-20",
+          "ready": "2026-07-25",
+          "finance": "оплачено",
+          "assumption": true,
+          "departure": "2026-07-25",
+          "mode": "река",
+          "funded_t": 0,
+          "cost_rub": 280000000
+        },
+        {
+          "id": "IN-01",
+          "river": "indigirka",
+          "cargo": "ГСМ для котельных",
+          "category": 1,
+          "tonnes": 8000,
+          "planned": "2026-07-25",
+          "ready": "2026-07-28",
+          "finance": "оплачено",
+          "assumption": true,
+          "departure": "2026-07-28",
+          "mode": "река",
+          "funded_t": 0,
+          "cost_rub": 160000000
+        },
+        {
+          "id": "YA-02",
+          "river": "yana",
+          "cargo": "Уголь (Джебарики-Хая)",
+          "category": 1,
+          "tonnes": 16000,
+          "planned": "2026-08-01",
+          "ready": "2026-09-14",
+          "finance": "долг перед перевозчиком, перебои с отгрузкой на разрезе",
+          "assumption": true,
+          "departure": "2026-08-01",
+          "mode": "река после ранней оплаты (7840 т) + зимник по плану",
+          "funded_t": 7840,
+          "decision_day": "2026-09-10",
+          "cost_rub": 492920000
+        },
+        {
+          "id": "IN-02",
+          "river": "indigirka",
+          "cargo": "Уголь",
+          "category": 1,
+          "tonnes": 9000,
+          "planned": "2026-08-05",
+          "ready": "2026-09-10",
+          "finance": "долг перед перевозчиком",
+          "assumption": true,
+          "departure": null,
+          "mode": "зимник, внепланово (сигнал после отгрузки)",
+          "funded_t": 0,
+          "decision_day": "2026-09-18",
+          "cost_rub": 405000000
+        },
+        {
+          "id": "YA-03",
+          "river": "yana",
+          "cargo": "Дизтопливо для ДЭС",
+          "category": 1,
+          "tonnes": 15000,
+          "planned": "2026-08-10",
+          "ready": "2026-09-12",
+          "finance": "предоплата перевозчику просрочена",
+          "assumption": true,
+          "departure": null,
+          "mode": "зимник по плану",
+          "funded_t": 0,
+          "decision_day": "2026-09-10",
+          "cost_rub": 596250000
+        },
+        {
+          "id": "IN-03",
+          "river": "indigirka",
+          "cargo": "Нефтепродукты",
+          "category": 1,
+          "tonnes": 6000,
+          "planned": "2026-08-15",
+          "ready": "2026-09-08",
+          "finance": "предоплата просрочена",
+          "assumption": true,
+          "departure": null,
+          "mode": "зимник, внепланово (сигнал после отгрузки)",
+          "funded_t": 0,
+          "decision_day": "2026-09-18",
+          "cost_rub": 270000000
+        },
+        {
+          "id": "YA-05",
+          "river": "yana",
+          "cargo": "Продукты",
+          "category": 1,
+          "tonnes": 200,
+          "planned": "2026-08-25",
+          "ready": "2026-09-15",
+          "finance": "оплата задержана",
+          "assumption": true,
+          "departure": null,
+          "mode": "авиация по контракту",
+          "funded_t": 0,
+          "decision_day": "2026-09-10",
+          "cost_rub": 31600000
+        },
+        {
+          "id": "YA-04",
+          "river": "yana",
+          "cargo": "Уголь, резерв котельных",
+          "category": 2,
+          "tonnes": 9800,
+          "planned": "2026-08-20",
+          "ready": "2026-09-18",
+          "finance": "предоплата просрочена",
+          "assumption": true,
+          "departure": null,
+          "mode": "зимник по плану",
+          "funded_t": 0,
+          "decision_day": "2026-09-10",
+          "cost_rub": 389550000
+        }
+      ]
+    }
+  },
+  "comparison": {
+    "reaction_by_fact": {
+      "label": "Реакция по факту (как было)",
+      "total_rub": 2991000000,
+      "saved_rub": 0
+    },
+    "water_only": {
+      "label": "Только модель воды: зимник заранее, финансы не видны",
+      "total_rub": 2560500000,
+      "saved_rub": 430500000
+    },
+    "module_base": {
+      "label": "Модуль: финансы + агрегатор воды и льда",
+      "total_rub": 2202100000,
+      "saved_rub": 788900000
+    }
+  },
+  "sensitivity": [
+    {
+      "winter_road_extra_unplanned": 15000,
+      "as_is_rub": 2433000000,
+      "saved_base": 464700000,
+      "saved_cautious": 218064000
+    },
+    {
+      "winter_road_extra_unplanned": 25000,
+      "as_is_rub": 2991000000,
+      "saved_base": 788900000,
+      "saved_cautious": 365680000
+    },
+    {
+      "winter_road_extra_unplanned": 35000,
+      "as_is_rub": 3549000000,
+      "saved_base": 1113100000,
+      "saved_cautious": 513296000
+    }
+  ]
+}

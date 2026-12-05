@@ -45,6 +45,31 @@
 
 </details>
 
+## Агент-объяснятор
+
+В карточке поставки откройте «Спросить Northway». Агент объясняет риск, сравнивает
+уже рассчитанные варианты и выполняет пробный пересчёт без сохранения. Для
+пересчёта укажите сдвиг в днях, новый объём в тоннах или название судна.
+
+Достаточно обычного запуска через Docker Compose. Без ключа работает ответ по
+шаблону из тех же расчётов. Для ответов через внешний сервис задайте в `.env`
+`LLM_BASE_URL` (базовый OpenAI-совместимый адрес), `LLM_API_KEY` и `LLM_MODEL`.
+Модель должна поддерживать вызов функций. `LLM_TIMEOUT_S` ограничивает время
+ожидания (по умолчанию 30 секунд). Настройки получает только контейнер API.
+
+На сервере добавьте эти переменные в `~/northway/.env` и пересоздайте контейнер
+API. Так Compose подхватит изменённые значения:
+
+```sh
+cd ~/northway
+docker compose -f compose.yaml -f compose.server.yaml up -d --force-recreate api
+```
+
+`POST /api/v1/assistant/ask` принимает `shipment_id`, `question`, необязательный
+`calculation_id` и до шести сообщений `history`. Параметры запроса `as_of` и
+`variant_id` позволяют пояснить текущий срез и выбранный вариант. Ответ содержит
+`answer`, `facts`, `tools_used` и режим `llm` или `fallback`.
+
 <details>
 <summary><b>Контракт ML: ForecastProvider</b></summary>
 
@@ -170,6 +195,9 @@ deploy/                   первый запуск на сервере
 | POST | `/calculations` `{shipment_id, as_of}` | Расчёт. 201 — новый, 200 — те же входы уже считались |
 | GET | `/calculations/{id}` | Сохранённый расчёт с вариантами |
 | GET · POST · DELETE | `/scenarios` | Сохранённые варианты. Повтор возвращает ту же запись |
+| GET | `/risk/forecast?point_id=&as_of=` · `/risk/timeline` | Модель маловодья: вероятность на 14 / 30 сут, уровень, факторы |
+| GET | `/ice/forecast?point_id=&as_of=` · `/ice/timeline` | Модель ледостава (при `ICE_EXPERIMENT_ENABLED=true`) |
+| GET | `/window/forecast?point_id=&as_of=` · `/window/timeline` · `/window/model` | Агрегатор окна: `p_окно = 1 − (1 − p_вода)(1 − p_лёд)`, уровень и причина. При выключенном флаге — модель воды без изменений |
 | GET | `/health` | Проверка API и базы |
 
 

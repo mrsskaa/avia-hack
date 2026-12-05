@@ -138,12 +138,36 @@ class PositionOut(BaseModel):
     unavailable_vessels: list[UnavailableVessel]
 
 
+class FinanceIssue(BaseModel):
+    kind: Literal["contract", "payment", "debt"]
+    label: str
+    expected_on: date | None = Field(description="Когда ожидается подписание / оплата / погашение")
+    ready_on: date | None = Field(description="Когда груз будет готов к отгрузке после устранения")
+
+
+class FinanceOut(BaseModel):
+    """Финансовое правило: контракт и оплата → сдвиг отгрузки → проверка срока, навигации и окна по ML."""
+
+    status: Literal["ok", "shift", "blocked"]
+    issues: list[FinanceIssue]
+    ready_on: date | None
+    planned_depart_on: date | None
+    shift_days: int | None = Field(description="Ожидаемый сдвиг отгрузки, сут; null — дата готовности неизвестна")
+    shifted_depart_on: date | None
+    ready_by: date | None = Field(default=None, description="Самая поздняя готовность к отгрузке, при которой поставка успевает к сроку")
+    impact: list[str] = Field(description="Что сдвиг значит для поставки; пусто — не влияет")
+    reason: str
+    note: str
+    source: str
+
+
 class StatusOut(BaseModel):
     status: ShipmentStatus
     reason: str
     problem_leg: str | None
     window_closes_on: date | None = Field(description="Последний день, когда то же судно ещё проходит участок")
     planned_passage_on: date | None
+    finance: FinanceOut | None = Field(default=None, description="null — груз уже отгружен или финансовых данных нет")
 
 
 class ShipmentSummary(BaseModel):
@@ -161,6 +185,7 @@ class ShipmentSummary(BaseModel):
     due_on: date
     status: ShipmentStatus
     status_reason: str
+    finance: FinanceOut | None = None
     completion_on: date | None = Field(description="Прогноз завершения по исходному плану")
     problem_leg_id: str | None
     window_closes_on: date | None
@@ -234,7 +259,25 @@ class ForecastOut(BaseModel):
     }
 
 
+class RiskHorizon(BaseModel):
+    horizon_days: int
+    probability: float
+
+
+class RouteRiskSignal(BaseModel):
+    point_id: str
+    name: str
+    as_of: date
+    level: str
+    model_version: str
+    horizons: list[RiskHorizon]
+    mode: Literal["water_only", "water_and_ice"] = Field(
+        default="water_only", description="water_only — только модель воды; water_and_ice — агрегатор воды и льда")
+    cause: Literal["water", "ice", "water_and_ice"] | None = Field(default=None, description="Причина сигнала; null — норма")
+
+
 class ShipmentForecast(BaseModel):
+    low_water_signals: list[RouteRiskSignal]
     shipment_id: str
     as_of: date
     leg_id: str | None = Field(description="Лимитирующее плечо; null — на маршруте нет проверяемых участков")

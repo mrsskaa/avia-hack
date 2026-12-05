@@ -40,7 +40,7 @@ export function RouteMap({
     onMap?.(handle.map)
     // размер контейнера может поменяться после первой отрисовки (шрифты, раскладка)
     const observer = new ResizeObserver(() => {
-      handle.map.invalidateSize()
+      handle.map.invalidateSize({ pan: false })
       if (!interactive) paint(handle, optionsRef.current)
     })
     observer.observe(elRef.current)
