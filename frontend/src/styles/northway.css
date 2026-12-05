@@ -3696,15 +3696,15 @@ table.tb {
   }
   .kpi-bar,
   .dock,
-  .legend-strip {
+  .legend-fp,
+  .reopen-dock {
     left: 332px;
   }
   .p-right {
     width: 380px;
   }
   .kpi-bar,
-  .dock,
-  .legend-strip {
+  .dock {
     right: 412px;
   }
   .zoom {
@@ -3830,8 +3830,9 @@ table.tb {
     flex-wrap: nowrap;
   }
   .dock,
-  .legend-strip,
-  .zoom {
+  .legend-fp,
+  .zoom,
+  .reopen {
     display: none;
   }
   .sc-grid,
@@ -3910,34 +3911,94 @@ table.tb {
   margin-bottom: 10px;
 }
 
-/* Обозначения: всегда видны, полоса под показателями */
-.legend-strip {
+/* Обозначения: свёрнуты, раскрываются при наведении */
+.legend-fp {
   position: absolute;
   z-index: 4;
   left: 372px;
-  right: 452px;
-  top: 72px;
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  margin: 0 auto;
-  padding: 8px 14px;
-  width: fit-content;
-  list-style: none;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: var(--sh-1);
+  bottom: 150px;
+  padding: 10px 14px;
   font-size: 12.5px;
-  font-weight: 600;
-  color: var(--muted);
-  pointer-events: none;
+  cursor: default;
 }
-.legend-strip.wide {
-  right: 16px;
-}
-.legend-strip li {
+.legend-fp h4 {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.legend-fp ul {
+  display: none;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  gap: 6px;
+}
+.legend-fp:hover ul,
+.legend-fp:focus ul {
+  display: grid;
+}
+.legend-fp li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Сворачиваемые панели карты */
+.lp-h h2 .ibtn {
+  width: 34px;
+  height: 34px;
+  font-size: 16px;
+}
+.dock {
+  padding-right: 52px;
+}
+.dock-hide {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  font-size: 15px;
+}
+.reopen {
+  position: absolute;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+.reopen .tnum {
+  color: var(--muted);
+}
+.reopen-left {
+  left: 16px;
+  top: 16px;
+}
+.reopen-dock {
+  bottom: 16px;
+  left: 372px;
+}
+.view.left-off .kpi-bar {
+  left: 190px;
+}
+.view.left-off .dock,
+.view.left-off .legend-fp,
+.view.left-off .reopen-dock {
+  left: 16px;
+}
+.view.dock-off .legend-fp,
+.view.dock-off .zoom {
+  bottom: 76px;
 }
