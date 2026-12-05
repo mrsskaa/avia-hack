@@ -1,2 +1,3 @@
 ﻿river,river_ru,point,name_ru,lat,lon,kind,rarctic_id,obs_q,era5_lat,era5_lon,glofas_lat,glofas_lon,glofas_mean_jja_1998,obs_ref_jja,snap_method,days,first_date,last_date,q_p20_jul_sep,q_median_aug
 kolyma,Колыма,kolymskoye,Колымское,68.73,158.72,gauge,5952,3254,68.64674,158.66882,68.725,158.675,8962.3,8816.7,наблюдения июнь–август 1998,10926,1997-01-01,2026-11-30,4110.5,6002.5
+kolyma,Колыма,srednekolymsk,Среднеколымск,67.47,153.69,gauge,5951,2237,67.47,153.69,67.375,153.575,5881.3,5803.3,наблюдения июнь–август 1998 (виртуальный пост),10926,1997-01-01,2026-11-30,2647.5,3822.8
