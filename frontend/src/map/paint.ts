@@ -48,16 +48,12 @@ const OSM =
  */
 const TILE_SOURCES: { url: string; options: L.TileLayerOptions }[] = [
   {
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    options: { subdomains: 'abcd', attribution: `${OSM} © CARTO` },
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    options: { attribution: OSM },
   },
   {
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
     options: { attribution: 'Карта © Esri, HERE, Garmin, OpenStreetMap' },
-  },
-  {
-    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    options: { attribution: OSM },
   },
 ]
 const SWITCH_AFTER_ERRORS = 4
@@ -275,9 +271,14 @@ export function paint(handle: MapHandle, o: PaintOptions = {}): void {
         ? L.latLngBounds(selPts)
         : L.latLngBounds(geo.bounds)
     const pad = o.pad ?? { tl: [24, 24], br: [24, 24] }
+    const size = map.getSize()
+    if (!size.x || !size.y) return
+    // Панели превью сжимаются на мобильных устройствах вместе с картой.
+    const sx = Math.min(1, (size.x * 0.75) / (pad.tl[0] + pad.br[0] || 1))
+    const sy = Math.min(1, (size.y * 0.75) / (pad.tl[1] + pad.br[1] || 1))
     const fitOptions = {
-      paddingTopLeft: L.point(pad.tl[0], pad.tl[1]),
-      paddingBottomRight: L.point(pad.br[0], pad.br[1]),
+      paddingTopLeft: L.point(pad.tl[0] * sx, pad.tl[1] * sy),
+      paddingBottomRight: L.point(pad.br[0] * sx, pad.br[1] * sy),
     }
     if (o.fly && !reducedMotion())
       map.flyToBounds(bounds, { ...fitOptions, duration: 0.7 })
