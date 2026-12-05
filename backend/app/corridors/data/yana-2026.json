@@ -1,0 +1,334 @@
+{
+  "sources": [
+    {
+      "id": "northway-research",
+      "publisher": "Команда Northway",
+      "title": "Брифинг по коридору Яны",
+      "url": "https://github.com/mrsskaa/avia-hack/blob/bb15c7ba2416c52a6062d985a8ff66fc73a98869/research/expert-briefing/README.md",
+      "document_date": "2026-12-05"
+    },
+    {
+      "id": "osetrovo-port",
+      "publisher": "АО «Осетровский речной порт»",
+      "title": "Сведения о порте и перевозках на Лене",
+      "url": "https://www.port-osetrovo.ru/",
+      "document_date": null
+    },
+    {
+      "id": "rosmorrechflot-at-442-r",
+      "publisher": "Росморречфлот",
+      "title": "Распоряжение от 30.12.2025 № АТ-442-р, приложение 2",
+      "url": "https://xn--80adbch2buek4ak3i.xn--p1ai/uploads/rasporyajenie_rosmorrechflota_ot_30.12.2025_at-442-r.pdf#page=74",
+      "document_date": "2025-12-30"
+    },
+    {
+      "id": "rosmorrechflot-at-308-r",
+      "publisher": "Росморречфлот",
+      "title": "Распоряжение от 02.10.2026 № АТ-308-р о сроке действия ограничения по осадке",
+      "url": "https://base.garant.ru/415263867/",
+      "document_date": "2026-10-02"
+    },
+    {
+      "id": "lena-basin-2026-report",
+      "publisher": "ФБУ «Администрация Ленского бассейна внутренних водных путей»",
+      "title": "Итоги арктической навигации 2026 года на Яне и Индигирке",
+      "url": "https://www.albvvp.ru/press-center/news/novosti-organizatsii/itogi-arkticheskoy-navigatsii-2026-goda-zakrytie-sudokhodnoy-obstanovki-na-rekakh-yana-i-indigirka/",
+      "document_date": "2026-10-19"
+    }
+  ],
+  "corridors": [
+    {
+      "id": "yana",
+      "name": "Коридор Яны",
+      "source_id": "northway-research"
+    }
+  ],
+  "nodes": [
+    {
+      "corridor_id": "yana",
+      "id": "ust-kut",
+      "name": "Усть-Кут (порт Осетрово)",
+      "position": 1,
+      "source_id": "osetrovo-port"
+    },
+    {
+      "corridor_id": "yana",
+      "id": "yakutsk",
+      "name": "Якутск",
+      "position": 2,
+      "source_id": "osetrovo-port"
+    },
+    {
+      "corridor_id": "yana",
+      "id": "bykov-mys",
+      "name": "Быков Мыс",
+      "position": 3,
+      "source_id": "northway-research"
+    },
+    {
+      "corridor_id": "yana",
+      "id": "yana-gulf",
+      "name": "Янский залив",
+      "position": 4,
+      "source_id": "rosmorrechflot-at-442-r"
+    },
+    {
+      "corridor_id": "yana",
+      "id": "yana-mouth",
+      "name": "Устье Яны (мыс Удэй)",
+      "position": 5,
+      "source_id": "rosmorrechflot-at-442-r"
+    },
+    {
+      "corridor_id": "yana",
+      "id": "nizhneyansk",
+      "name": "Нижнеянск",
+      "position": 6,
+      "source_id": "rosmorrechflot-at-442-r"
+    },
+    {
+      "corridor_id": "yana",
+      "id": "severny",
+      "name": "Северный",
+      "position": 7,
+      "source_id": "rosmorrechflot-at-442-r"
+    },
+    {
+      "corridor_id": "yana",
+      "id": "ust-kuyga",
+      "name": "Усть-Куйга",
+      "position": 8,
+      "source_id": "rosmorrechflot-at-442-r"
+    }
+  ],
+  "segments": [
+    {
+      "corridor_id": "yana",
+      "id": "upper-lena",
+      "from_node_id": "ust-kut",
+      "to_node_id": "yakutsk",
+      "position": 1,
+      "waterway": "Лена",
+      "length_km": 1980,
+      "source_id": "osetrovo-port"
+    },
+    {
+      "corridor_id": "yana",
+      "id": "lower-lena",
+      "from_node_id": "yakutsk",
+      "to_node_id": "bykov-mys",
+      "position": 2,
+      "waterway": "Лена",
+      "length_km": null,
+      "source_id": "northway-research"
+    },
+    {
+      "corridor_id": "yana",
+      "id": "sea-crossing",
+      "from_node_id": "bykov-mys",
+      "to_node_id": "yana-gulf",
+      "position": 3,
+      "waterway": "Морской переход к Янскому заливу",
+      "length_km": null,
+      "source_id": "northway-research"
+    },
+    {
+      "corridor_id": "yana",
+      "id": "yana-bar",
+      "from_node_id": "yana-gulf",
+      "to_node_id": "yana-mouth",
+      "position": 4,
+      "waterway": "Бар Яны",
+      "length_km": 22,
+      "source_id": "rosmorrechflot-at-442-r"
+    },
+    {
+      "corridor_id": "yana",
+      "id": "yana-mouth-nizhneyansk",
+      "from_node_id": "yana-mouth",
+      "to_node_id": "nizhneyansk",
+      "position": 5,
+      "waterway": "Устьевой участок Яны",
+      "length_km": 22,
+      "source_id": "rosmorrechflot-at-442-r"
+    },
+    {
+      "corridor_id": "yana",
+      "id": "nizhneyansk-severny",
+      "from_node_id": "nizhneyansk",
+      "to_node_id": "severny",
+      "position": 6,
+      "waterway": "Яна",
+      "length_km": 198,
+      "source_id": "rosmorrechflot-at-442-r"
+    },
+    {
+      "corridor_id": "yana",
+      "id": "severny-ust-kuyga",
+      "from_node_id": "severny",
+      "to_node_id": "ust-kuyga",
+      "position": 7,
+      "waterway": "Яна",
+      "length_km": 126,
+      "source_id": "rosmorrechflot-at-442-r"
+    }
+  ],
+  "navigation_records": [
+    {
+      "corridor_id": "yana",
+      "id": "yana-bar-before-dredging",
+      "segment_id": "yana-bar",
+      "kind": "planned_channel_depth",
+      "starts_on": "2026-07-20",
+      "ends_on": "2026-08-31",
+      "depth_cm": 220,
+      "max_draft_cm": null,
+      "note": "Плановая глубина до дноуглубительных работ. Значение задано при проектном уровне воды у водомерного поста.",
+      "source_id": "rosmorrechflot-at-442-r",
+      "source_reference": "Строка 1402, примечание 38."
+    },
+    {
+      "corridor_id": "yana",
+      "id": "yana-bar-after-dredging",
+      "segment_id": "yana-bar",
+      "kind": "planned_channel_depth",
+      "starts_on": "2026-09-01",
+      "ends_on": "2026-09-30",
+      "depth_cm": 300,
+      "max_draft_cm": null,
+      "note": "Плановая глубина после дноуглубительных работ. Значение задано при проектном уровне воды у водомерного поста.",
+      "source_id": "rosmorrechflot-at-442-r",
+      "source_reference": "Строка 1402, примечание 38."
+    },
+    {
+      "corridor_id": "yana",
+      "id": "yana-mouth-nizhneyansk-before-dredging",
+      "segment_id": "yana-mouth-nizhneyansk",
+      "kind": "planned_channel_depth",
+      "starts_on": "2026-07-20",
+      "ends_on": "2026-08-31",
+      "depth_cm": 220,
+      "max_draft_cm": null,
+      "note": "Плановая глубина до дноуглубительных работ.",
+      "source_id": "rosmorrechflot-at-442-r",
+      "source_reference": "Строка 1401, примечание 38."
+    },
+    {
+      "corridor_id": "yana",
+      "id": "yana-mouth-nizhneyansk-after-dredging",
+      "segment_id": "yana-mouth-nizhneyansk",
+      "kind": "planned_channel_depth",
+      "starts_on": "2026-09-01",
+      "ends_on": "2026-09-30",
+      "depth_cm": 300,
+      "max_draft_cm": null,
+      "note": "Плановая глубина после дноуглубительных работ.",
+      "source_id": "rosmorrechflot-at-442-r",
+      "source_reference": "Строка 1401, примечание 38."
+    },
+    {
+      "corridor_id": "yana",
+      "id": "nizhneyansk-severny-before-dredging",
+      "segment_id": "nizhneyansk-severny",
+      "kind": "planned_channel_depth",
+      "starts_on": "2026-06-10",
+      "ends_on": "2026-08-31",
+      "depth_cm": 160,
+      "max_draft_cm": null,
+      "note": "Плановая глубина до дноуглубительных работ.",
+      "source_id": "rosmorrechflot-at-442-r",
+      "source_reference": "Строка 1400, примечание 16."
+    },
+    {
+      "corridor_id": "yana",
+      "id": "nizhneyansk-severny-after-dredging",
+      "segment_id": "nizhneyansk-severny",
+      "kind": "planned_channel_depth",
+      "starts_on": "2026-09-01",
+      "ends_on": "2026-09-30",
+      "depth_cm": 170,
+      "max_draft_cm": null,
+      "note": "Плановая глубина после дноуглубительных работ.",
+      "source_id": "rosmorrechflot-at-442-r",
+      "source_reference": "Строка 1400, примечание 16."
+    },
+    {
+      "corridor_id": "yana",
+      "id": "severny-ust-kuyga-before-dredging",
+      "segment_id": "severny-ust-kuyga",
+      "kind": "planned_channel_depth",
+      "starts_on": "2026-06-10",
+      "ends_on": "2026-08-31",
+      "depth_cm": 160,
+      "max_draft_cm": null,
+      "note": "Плановая глубина до дноуглубительных работ.",
+      "source_id": "rosmorrechflot-at-442-r",
+      "source_reference": "Строка 1399, примечание 16."
+    },
+    {
+      "corridor_id": "yana",
+      "id": "severny-ust-kuyga-after-dredging",
+      "segment_id": "severny-ust-kuyga",
+      "kind": "planned_channel_depth",
+      "starts_on": "2026-09-01",
+      "ends_on": "2026-09-30",
+      "depth_cm": 170,
+      "max_draft_cm": null,
+      "note": "Плановая глубина после дноуглубительных работ.",
+      "source_id": "rosmorrechflot-at-442-r",
+      "source_reference": "Строка 1399, примечание 16."
+    },
+    {
+      "corridor_id": "yana",
+      "id": "severny-ust-kuyga-draft-restriction",
+      "segment_id": "severny-ust-kuyga",
+      "kind": "draft_restriction",
+      "starts_on": "2026-09-25",
+      "ends_on": "2026-09-30",
+      "depth_cm": null,
+      "max_draft_cm": null,
+      "note": "Распоряжение подтверждает срок действия ограничения по осадке. Числовой предел осадки в документе не указан.",
+      "source_id": "rosmorrechflot-at-308-r",
+      "source_reference": "Пункт 1."
+    },
+    {
+      "corridor_id": "yana",
+      "id": "yana-bar-marking-closed",
+      "segment_id": "yana-bar",
+      "kind": "navigation_marking_closed",
+      "starts_on": "2026-09-30",
+      "ends_on": null,
+      "depth_cm": null,
+      "max_draft_cm": null,
+      "note": "Зафиксирована дата закрытия судоходной обстановки.",
+      "source_id": "lena-basin-2026-report",
+      "source_reference": "Раздел «Бар реки Яна»."
+    },
+    {
+      "corridor_id": "yana",
+      "id": "nizhneyansk-severny-marking-closed",
+      "segment_id": "nizhneyansk-severny",
+      "kind": "navigation_marking_closed",
+      "starts_on": "2026-09-30",
+      "ends_on": null,
+      "depth_cm": null,
+      "max_draft_cm": null,
+      "note": "Зафиксирована дата закрытия судоходной обстановки.",
+      "source_id": "lena-basin-2026-report",
+      "source_reference": "Раздел «р. Яна», сообщение по участку Усть-Куйга — Нижнеянск."
+    },
+    {
+      "corridor_id": "yana",
+      "id": "severny-ust-kuyga-marking-closed",
+      "segment_id": "severny-ust-kuyga",
+      "kind": "navigation_marking_closed",
+      "starts_on": "2026-09-30",
+      "ends_on": null,
+      "depth_cm": null,
+      "max_draft_cm": null,
+      "note": "Зафиксирована дата закрытия судоходной обстановки.",
+      "source_id": "lena-basin-2026-report",
+      "source_reference": "Раздел «р. Яна», сообщение по участку Усть-Куйга — Нижнеянск."
+    }
+  ]
+}
