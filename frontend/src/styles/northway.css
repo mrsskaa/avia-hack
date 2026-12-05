@@ -4224,9 +4224,8 @@ table.tb {
 }
 
 .cd-f .btn-outline {
-  border-color: var(--sky);
+  border-width: 2px;
   background: var(--sky-2);
-  color: var(--blue-ink);
 }
 .cd-f .btn-outline:hover {
   background: var(--sky);
