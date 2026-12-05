@@ -60,6 +60,7 @@ function Empty({
 function SupplyTab({ s }: { s: Shipment }) {
   const { asOf, detailState } = useApp()
   const attention = s.st === 'risk' || s.st === 'delayed'
+  const nowStage = s.stages.find(([, , kind]) => kind === 'now')?.[0]
   let hero: ReactNode
   if (s.st === 'risk') {
     const days = s.windowCloses ? daysBetween(asOf, s.windowCloses) : null
@@ -139,13 +140,11 @@ function SupplyTab({ s }: { s: Shipment }) {
           </b>
         </div>
       </div>
-      {s.reason && (
-        <div className="callout">
-          <b>Причина.</b> {s.reason}
-        </div>
-      )}
-      <div className="blk">
-        <h4>Этапы перевозки</h4>
+      <details className="fold">
+        <summary>
+          Этапы перевозки
+          {nowStage && <small>сейчас: {nowStage}</small>}
+        </summary>
         {!s.stages.length && detailState === 'loading' && (
           <div className="skel"></div>
         )}
@@ -167,11 +166,11 @@ function SupplyTab({ s }: { s: Shipment }) {
             </li>
           ))}
         </ol>
-      </div>
-      {s.note && <p className="note">{s.note}</p>}
-      <p className="note">
-        Последняя отметка {s.upd} · срез на {dm(asOf)} · синтетические данные
-      </p>
+        {s.note && <p className="note">{s.note}</p>}
+        <p className="note">
+          Последняя отметка {s.upd}, срез на {dm(asOf)}, синтетические данные
+        </p>
+      </details>
     </>
   )
 }
@@ -243,34 +242,37 @@ function ForecastTab({ s }: { s: Shipment }) {
           {series?.version} · выпуск {issued ? dm(issued) + ', 06:00' : '—'}
         </p>
       </div>
-      <div className="riskbox">
-        <span>Оценка риска поставки</span>
-        <b>{ST[s.st][0]}</b>
-        <ul>
-          {forecast.draft_cm !== null && (
-            <li>
-              Осадка {Math.round(forecast.draft_cm)} см + запас ={' '}
-              {Math.round(forecast.threshold_cm ?? 0)} см
-            </li>
-          )}
-          {forecast.window_closes_on && (
-            <li>Окно для этого судна: до {dm(forecast.window_closes_on)}</li>
-          )}
-          {forecast.planned_passage_on && (
-            <li>Проход по плану: {dm(forecast.planned_passage_on)}</li>
-          )}
-          <li>Вероятности не показываем: вероятностной модели пока нет</li>
-        </ul>
-      </div>
-      {missing.map((m) => (
-        <div key={m.segment_id} className="callout">
-          {m.segment_id}: {m.reason}
+      <details className="fold">
+        <summary>Как оценили риск</summary>
+        <div className="riskbox">
+          <span>Оценка риска поставки</span>
+          <b>{ST[s.st][0]}</b>
+          <ul>
+            {forecast.draft_cm !== null && (
+              <li>
+                Осадка {Math.round(forecast.draft_cm)} см + запас ={' '}
+                {Math.round(forecast.threshold_cm ?? 0)} см
+              </li>
+            )}
+            {forecast.window_closes_on && (
+              <li>Окно для этого судна: до {dm(forecast.window_closes_on)}</li>
+            )}
+            {forecast.planned_passage_on && (
+              <li>Проход по плану: {dm(forecast.planned_passage_on)}</li>
+            )}
+            <li>Вероятности не показываем: вероятностной модели пока нет</li>
+          </ul>
         </div>
-      ))}
-      <div className="callout">
-        Показана доступная глубина судового хода из синтетического ряда, а не
-        уровень на гидропосту.
-      </div>
+        {missing.map((m) => (
+          <div key={m.segment_id} className="callout">
+            {m.segment_id}: {m.reason}
+          </div>
+        ))}
+        <p className="note">
+          Показана доступная глубина судового хода из синтетического ряда, а не
+          уровень на гидропосту.
+        </p>
+      </details>
     </>
   )
 }
@@ -390,7 +392,12 @@ function VariantsTab({ s }: { s: Shipment }) {
                 </b>
               </div>
             </div>
-            <div className="more">
+            <details
+              className="more"
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}
+            >
+              <summary>Подробнее</summary>
               <p>
                 <b>Почему помогает.</b> {v.why}
               </p>
@@ -414,7 +421,7 @@ function VariantsTab({ s }: { s: Shipment }) {
                   {v.aff}
                 </div>
               )}
-            </div>
+            </details>
           </div>
         )
       })}
@@ -482,10 +489,7 @@ export function ShipmentCard({ s }: { s: Shipment }) {
           </button>
         ))}
       </div>
-      <div
-        className="cd-b flip"
-        key={`${s.id}|${ptab}|${current?.id}|${isSaved}`}
-      >
+      <div className="cd-b flip" key={`${s.id}|${ptab}`}>
         {ptab === 'card' && <SupplyTab s={s} />}
         {ptab === 'fc' && <ForecastTab s={s} />}
         {ptab === 'vars' && <VariantsTab s={s} />}

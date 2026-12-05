@@ -35,7 +35,6 @@ export function MapView() {
   } = useApp()
   const [map, setMap] = useState<L.Map | null>(null)
   const [chipsOpen, setChipsOpen] = useState(false)
-  const [legendMini, setLegendMini] = useState(true)
   const [refit, setRefit] = useState(0)
   const shown = view === 'map'
   const variant = shipment ? currentVariant(shipment) : undefined
@@ -88,36 +87,23 @@ export function MapView() {
       >
         {shipment && <ShipmentCard s={shipment} />}
       </aside>
-      <div className={`fp legend-fp ${legendMini ? 'mini' : ''}`}>
-        <h4>
-          Обозначения{' '}
-          <button
-            className="ibtn"
-            style={{ width: 28, height: 28, border: 0 }}
-            aria-label="Показать легенду"
-            onClick={() => setLegendMini((v) => !v)}
-          >
-            <Icon name="info" />
-          </button>
-        </h4>
-        <ul>
-          <li>
-            <span className="lgl"></span>Плановый маршрут
-          </li>
-          <li>
-            <span className="lgl alt"></span>Модельный вариант
-          </li>
-          <li>
-            <span className="lgl bad"></span>Проблемный участок
-          </li>
-          <li>
-            <span className="lgl win"></span>Зимник
-          </li>
-          <li>
-            <span className="note">Схема условная, масштаб не соблюдён</span>
-          </li>
-        </ul>
-      </div>
+      <ul
+        className={`legend-strip ${sel ? '' : 'wide'}`}
+        aria-label="Обозначения"
+      >
+        <li>
+          <span className="lgl"></span>Плановый маршрут
+        </li>
+        <li>
+          <span className="lgl alt"></span>Модельный вариант
+        </li>
+        <li>
+          <span className="lgl bad"></span>Проблемный участок
+        </li>
+        <li>
+          <span className="lgl win"></span>Зимник
+        </li>
+      </ul>
       <div className={`fp zoom ${sel ? '' : 'wide'}`}>
         <button aria-label="Приблизить" onClick={() => map?.zoomIn()}>
           <Icon name="plus" />

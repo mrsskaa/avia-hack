@@ -62,19 +62,12 @@ export function AppTopBar({ menuOpen, onMenu }: Props) {
         ))}
       </div>
       <div className="ctx-chips">
-        <button className="chip opt">
-          <Icon name="pin" />
-          Бассейн Яны <small>Якутия</small>
-        </button>
-        <button className="chip opt">
-          <Icon name="ship" />
-          Навигация 2026
-        </button>
-        <span className={`statepill ${pillClass}`}>
-          <i></i>
-          <span>{pillText}</span>
-        </span>
-        <span className="demo-tag">демо</span>
+        {st !== 'ok' && (
+          <span className={`statepill ${pillClass}`}>
+            <i></i>
+            <span>{pillText}</span>
+          </span>
+        )}
         <button
           className="ibtn"
           aria-label="Показательные поставки"
