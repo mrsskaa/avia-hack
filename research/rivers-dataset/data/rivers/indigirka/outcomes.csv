@@ -1,0 +1,6 @@
+﻿river,river_ru,year,metric,value,unit,scope,as_of,details,method,source_name,source_url
+indigirka,Индигирка,2026,delivered_pct,71,%,все грузы,2026-10,Доставлено 36 из более чем 51 тыс. т,из источника,ЯСИА,https://ysia.ru/s-nachala-navigatsii-2026-dlya-nuzhd-yakutii-otgruzheno-bolee-964-tysyach-tonn-gruzov/
+indigirka,Индигирка,2026,delivered_pct,61.3,%,уголь и нефтепродукты,2026-10,,из источника,Корабел.ру,https://www.korabel.ru/news/comments/v_yakutii_obsudili_slozhnuyu_situaciyu_s_severnym_zavozom.html
+indigirka,Индигирка,2026,shipped_pct_snapshot,97,%,все грузы,2026-09,"Отгружено 49,7 из 51 тыс. т; на участке Чокурдах — Белая Гора движение осложняет снижение уровня воды, земснаряд на баре",из источника,YK24,https://yk24.ru/2026/09/premer-yakutii-provel-soveshhanie-po-hodu-severnogo-zavoza-v-rajony-indigirskoj-gruppy/
+indigirka,Индигирка,2026,season_end_planned,2026-10-03,дата,п. Чокурдах,2026-09,Плановое закрытие; участок Крест-Майор — Белая Гора — 10 сентября,из источника,SakhaPress,https://sakhapress.ru/archives/315583
+indigirka,Индигирка,2024,delivered_pct,100,%,все грузы,2024-10-14,«Все грузы доставлены до пунктов назначения»,из источника,РБК Приморье,https://prim.rbc.ru/prim/freenews/670cd4d39a7947076efa64f2
