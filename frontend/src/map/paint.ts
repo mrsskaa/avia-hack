@@ -1,19 +1,13 @@
 import L from 'leaflet'
-import {
-  BOUNDS_ALL,
-  G,
-  GPOS,
-  GS,
-  GSHOAL,
-  LBL_LEFT,
-  N,
-  SH,
-  ST,
-} from '@/data/northway'
-import type { NodeId, SegKey, Shipment, Tone } from '@/data/northway'
+import { DEMO_GEO, SH, ST } from '@/data/northway'
+import type { LatLng, MapGeo, SegKey, Shipment, Tone } from '@/data/northway'
 import land from './land.json'
 
 export interface PaintOptions {
+  /** Геометрия сети; по умолчанию — демо-схема лендинга */
+  geo?: MapGeo
+  /** Все поставки среза, среди которых ищется выбранная */
+  all?: Shipment[]
   sel?: string | null
   list?: Shipment[]
   alt?: SegKey[] | null
@@ -151,17 +145,44 @@ function line(
   }).addTo(group)
 }
 
+function midpoint(pts: LatLng[]): LatLng {
+  if (pts.length < 2) return pts[0]
+  const seg = pts
+    .slice(1)
+    .map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]))
+  let target = seg.reduce((a, b) => a + b, 0) / 2
+  for (let i = 0; i < seg.length; i++) {
+    if (target <= seg[i] && seg[i] > 0) {
+      const t = target / seg[i]
+      return [
+        pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t,
+        pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t,
+      ]
+    }
+    target -= seg[i]
+  }
+  return pts[pts.length - 1]
+}
+
 export function paint(handle: MapHandle, o: PaintOptions = {}): void {
   const { map, group } = handle
   group.clearLayers()
-  const sel = o.sel ? SH.find((s) => s.id === o.sel) : undefined
-  const list = o.list ?? SH
+  const geo = o.geo ?? DEMO_GEO
+  const all = o.all ?? SH
+  const sel = o.sel ? all.find((s) => s.id === o.sel) : undefined
+  const list = o.list ?? all
+  const legLine = (k: SegKey): LatLng[] => geo.legs[k]?.ll ?? []
+  const isAir = (k: SegKey) => geo.legs[k]?.mode === 'air'
 
-  const rivers: SegKey[] = ['lena', 'yana1', 'yana2', 'yana3']
-  rivers.forEach((k) => line(group, GS[k], 'lf-river', k === 'lena' ? 5 : 4))
+  Object.entries(geo.legs)
+    .filter(([, leg]) => leg.river)
+    .forEach(([k, leg]) =>
+      line(group, leg.ll, 'lf-river', k === 'lena' ? 5 : 4),
+    )
   if (o.winter !== false) {
-    const winter: SegKey[] = ['wrDep', 'wrBat']
-    winter.forEach((k) => line(group, GS[k], 'lf-win', 2, '2 7'))
+    Object.values(geo.legs)
+      .filter((leg) => leg.mode === 'winter_road')
+      .forEach((leg) => line(group, leg.ll, 'lf-win', 2, '2 7'))
   }
 
   const background = new Set<SegKey>()
@@ -170,62 +191,63 @@ export function paint(handle: MapHandle, o: PaintOptions = {}): void {
     .forEach((s) => s.seg.forEach((k) => background.add(k)))
   if (o.routes !== false) {
     background.forEach((k) =>
-      line(group, GS[k], 'lf-route', 3, k === 'air' ? '7 8' : undefined),
+      line(group, legLine(k), 'lf-route', 3, isAir(k) ? '7 8' : undefined),
     )
   }
   if (sel) {
     sel.seg.forEach((k) =>
       line(
         group,
-        GS[k],
+        legLine(k),
         'lf-sel' + (o.alt ? ' mute' : ''),
         6,
-        k === 'air' ? '8 8' : undefined,
+        isAir(k) ? '8 8' : undefined,
       ),
     )
   }
-  if (o.alt) o.alt.forEach((k) => line(group, GS[k], 'lf-alt', 5, '10 8'))
+  if (o.alt) o.alt.forEach((k) => line(group, legLine(k), 'lf-alt', 5, '10 8'))
 
-  if (sel?.prob && o.prob !== false) {
-    line(group, GS[sel.prob], 'lf-bad', 7, '10 8')
-    L.marker(GSHOAL, {
+  if (sel?.prob && o.prob !== false && legLine(sel.prob).length) {
+    line(group, legLine(sel.prob), 'lf-bad', 7, '10 8')
+    L.marker(midpoint(legLine(sel.prob)), {
       interactive: false,
       keyboard: false,
       icon: L.divIcon({
         className: '',
         iconSize: [0, 0],
-        html: `<div class="shoal-ic"><i></i>${o.compact ? '' : '<span>Перекат: глубина &lt; осадки</span>'}</div>`,
+        html: `<div class="shoal-ic"><i></i>${o.compact ? '' : '<span>Глубина &lt; осадки</span>'}</div>`,
       }),
     }).addTo(group)
   }
 
-  ;(Object.entries(G) as [NodeId, L.LatLngTuple][]).forEach(([id, ll]) => {
-    const n = N[id]
-    const active = Boolean(sel && (sel.to === id || id === 'yakutsk'))
-    const risky =
-      o.badges === false
-        ? 0
-        : list.filter(
-            (s) => s.to === id && (s.st === 'risk' || s.st === 'delayed'),
-          ).length
-    const label = o.compact && !active ? '' : `<b>${n.n}</b>`
-    L.marker(ll, {
-      interactive: false,
-      keyboard: false,
-      icon: L.divIcon({
-        className: '',
-        iconSize: [0, 0],
-        html: `<div class="node-ic ${n.k} ${active ? 'act' : ''} ${LBL_LEFT[id] ? 'left' : ''}"><i></i>${label}${risky ? `<span class="bd">${risky}</span>` : ''}</div>`,
-      }),
-    }).addTo(group)
-  })
+  Object.entries(geo.nodes)
+    .filter(([, n]) => n.show)
+    .forEach(([id, n]) => {
+      const active = Boolean(sel && (sel.to === id || id === geo.origin))
+      const risky =
+        o.badges === false
+          ? 0
+          : list.filter(
+              (s) => s.to === id && (s.st === 'risk' || s.st === 'delayed'),
+            ).length
+      const label = o.compact && !active ? '' : `<b>${n.n}</b>`
+      L.marker(n.ll, {
+        interactive: false,
+        keyboard: false,
+        icon: L.divIcon({
+          className: '',
+          iconSize: [0, 0],
+          html: `<div class="node-ic ${n.k} ${active ? 'act' : ''} ${n.left ? 'left' : ''}"><i></i>${label}${risky ? `<span class="bd">${risky}</span>` : ''}</div>`,
+        }),
+      }).addTo(group)
+    })
 
   list
-    .filter((s) => GPOS[s.id])
+    .filter((s) => s.gpos)
     .forEach((s) => {
       const isSel = sel?.id === s.id
       const tone = ST[s.st][1]
-      const marker = L.marker(GPOS[s.id], {
+      const marker = L.marker(s.gpos as LatLng, {
         interactive: Boolean(o.interactive),
         keyboard: Boolean(o.interactive),
         title: `${s.id}, ${s.cargo}, ${ST[s.st][0]}`,
@@ -247,10 +269,11 @@ export function paint(handle: MapHandle, o: PaintOptions = {}): void {
     })
 
   if (o.fit) {
+    const selPts = sel ? sel.seg.concat(o.alt ?? []).flatMap(legLine) : []
     const bounds =
-      o.fit === 'sel' && sel
-        ? L.latLngBounds(sel.seg.concat(o.alt ?? []).flatMap((k) => GS[k]))
-        : L.latLngBounds(BOUNDS_ALL)
+      o.fit === 'sel' && selPts.length
+        ? L.latLngBounds(selPts)
+        : L.latLngBounds(geo.bounds)
     const pad = o.pad ?? { tl: [24, 24], br: [24, 24] }
     const fitOptions = {
       paddingTopLeft: L.point(pad.tl[0], pad.tl[1]),

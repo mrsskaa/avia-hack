@@ -3,6 +3,7 @@ import { Icon } from '@/components/Icon'
 import type { IconName } from '@/components/Icon'
 import { useApp } from './appContext'
 import type { DemoState, LoadState, View } from './appContext'
+import { dm } from '@/lib/format'
 
 const TABS: [View, IconName, string][] = [
   ['map', 'map', 'Оперативная карта'],
@@ -10,21 +11,18 @@ const TABS: [View, IconName, string][] = [
   ['scn', 'flask', 'Сценарии'],
 ]
 
-const PILL: Record<LoadState, [string, string]> = {
-  ok: ['', 'Прогноз на 05.08 · 06:00'],
-  stale: ['stale', 'Дата изменена — нужен пересчёт'],
-  calc: ['run', 'Выполняется расчёт…'],
-  loading: ['run', 'Загрузка данных…'],
-  srcerr: ['stale', 'Гидроданные недоступны'],
-}
+const pill = (st: LoadState, asOf: string): [string, string] =>
+  ({
+    ok: ['', `Срез на ${dm(asOf)} · 06:00`],
+    stale: ['stale', 'Дата изменена — нужен пересчёт'],
+    calc: ['run', 'Выполняется расчёт…'],
+    loading: ['run', 'Загрузка данных…'],
+    srcerr: ['stale', 'Сервер недоступен'],
+  })[st] as [string, string]
 
 const STATES: [DemoState, string][] = [
-  ['loading', 'Загрузка данных'],
-  ['calc', 'Выполняется расчёт'],
-  ['srcerr', 'Источник гидроданных недоступен'],
   ['nodata', 'Поставка без данных (NH-025)'],
   ['noalt', 'Нет выполнимой альтернативы (NH-021)'],
-  ['ok', 'Вернуть демо-результат'],
 ]
 
 interface Props {
@@ -33,8 +31,8 @@ interface Props {
 }
 
 export function AppTopBar({ menuOpen, onMenu }: Props) {
-  const { view, setView, saved, st, demoState } = useApp()
-  const [pillClass, pillText] = PILL[st]
+  const { view, setView, saved, st, demoState, asOf } = useApp()
+  const [pillClass, pillText] = pill(st, asOf)
 
   return (
     <header className="top">
@@ -79,7 +77,7 @@ export function AppTopBar({ menuOpen, onMenu }: Props) {
         <span className="demo-tag">демо</span>
         <button
           className="ibtn"
-          aria-label="Демонстрация состояний"
+          aria-label="Показательные поставки"
           aria-expanded={menuOpen}
           onClick={() => onMenu(!menuOpen)}
         >
@@ -87,7 +85,7 @@ export function AppTopBar({ menuOpen, onMenu }: Props) {
         </button>
       </div>
       <div className="menu" hidden={!menuOpen}>
-        <h5>Показать состояние</h5>
+        <h5>Показательные поставки</h5>
         {STATES.map(([key, label]) => (
           <button
             key={key}

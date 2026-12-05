@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { Icon } from '@/components/Icon'
-import { N, NOALT, ST, VARS } from '@/data/northway'
+import { ST } from '@/data/northway'
 import type { Shipment } from '@/data/northway'
-import { fmt, mln } from '@/lib/format'
+import { daysBetween, dm, fmt, mln } from '@/lib/format'
 import { useApp } from './appContext'
 import type { PanelTab } from './appContext'
 import { MiniChart } from './MiniChart'
@@ -58,29 +58,34 @@ function Empty({
 }
 
 function SupplyTab({ s }: { s: Shipment }) {
+  const { asOf, detailState } = useApp()
   const attention = s.st === 'risk' || s.st === 'delayed'
   let hero: ReactNode
   if (s.st === 'risk') {
+    const days = s.windowCloses ? daysBetween(asOf, s.windowCloses) : null
     hero = (
       <div className="hero-stat">
-        <Ring frac={9 / 21} color="#F5A524" />
+        {days !== null && (
+          <Ring frac={Math.max(0, Math.min(1, days / 21))} color="#F5A524" />
+        )}
         <span>Окно прохода</span>
-        <b>9 дней</b>
-        <p>
-          Перекат закроется для танкера в грузу около 14.08, а по плану судно
-          будет там 22.08.
-        </p>
+        <b>
+          {days === null
+            ? 'запас мал'
+            : days >= 0
+              ? `${days} ${days === 1 ? 'день' : days < 5 ? 'дня' : 'дней'}`
+              : 'закрыто'}
+        </b>
+        <p>{s.reason}</p>
       </div>
     )
   } else if (s.st === 'delayed') {
+    const late = s.completion && s.due ? daysBetween(s.due, s.completion) : null
     hero = (
       <div className="hero-stat bad">
         <span>Срыв срока</span>
-        <b>+4 месяца</b>
-        <p>
-          Остаток 3 300 т ждёт зимника. Плановая доставка 20.09 → прогноз
-          20.01.2027.
-        </p>
+        <b>{late !== null ? `+${late} дн.` : 'проход невозможен'}</b>
+        <p>{s.reason}</p>
       </div>
     )
   } else if (s.st === 'no_data') {
@@ -89,8 +94,7 @@ function SupplyTab({ s }: { s: Shipment }) {
         <b>
           <Icon name="cloud" /> Недостаточно данных
         </b>
-        Перевозчик не передавал отметки с 27.07. Риск не оценивается — это
-        пробел в данных, а не высокий риск.
+        {s.reason}
       </div>
     )
   } else {
@@ -98,7 +102,7 @@ function SupplyTab({ s }: { s: Shipment }) {
       <div className="hero-stat ok">
         <span>{ST[s.st][0]}</span>
         <b>{s.st === 'delivered' ? 'Принято ' + s.fc : 'Прогноз ' + s.fc}</b>
-        <p>Отклонений от графика нет.</p>
+        <p>{s.reason || 'Отклонений от графика нет.'}</p>
       </div>
     )
   }
@@ -142,9 +146,15 @@ function SupplyTab({ s }: { s: Shipment }) {
       )}
       <div className="blk">
         <h4>Этапы перевозки</h4>
+        {!s.stages.length && detailState === 'loading' && (
+          <div className="skel"></div>
+        )}
+        {detailState === 'error' && (
+          <p className="note">Этапы не загрузились: сервер не ответил.</p>
+        )}
         <ol className="tl">
-          {s.stages.map(([label, meta, kind]) => (
-            <li key={label} className={kind}>
+          {s.stages.map(([label, meta, kind], i) => (
+            <li key={`${i}-${label}`} className={kind}>
               <span className="dt2"></span>
               <span>
                 <b>
@@ -158,98 +168,185 @@ function SupplyTab({ s }: { s: Shipment }) {
           ))}
         </ol>
       </div>
-      {s.id === 'NH-014' && (
-        <p className="note">
-          Запаса в Батагае хватит примерно до конца января 2027 (допущение демо,
-          оценка на 05.08).
-        </p>
-      )}
-      <p className="note">Данные на {s.upd} · синтетические</p>
+      {s.note && <p className="note">{s.note}</p>}
+      <p className="note">
+        Последняя отметка {s.upd} · срез на {dm(asOf)} · синтетические данные
+      </p>
     </>
   )
 }
 
 function ForecastTab({ s }: { s: Shipment }) {
-  if (!s.prob) {
+  const { forecast, forecastState, retry } = useApp()
+  if (forecastState === 'loading' || (forecastState === 'idle' && !forecast)) {
+    return <div className="skel"></div>
+  }
+  if (forecastState === 'error' || !forecast) {
     return (
-      <Empty icon="check" title="Лимитирующих участков нет">
-        На маршруте нет участков с прогнозом, которые угрожают поставке.
+      <Empty tone="bad" icon="cloud" title="Прогноз не загрузился">
+        Сервер не ответил. Это техническая ошибка, а не высокий риск.
+        <br />
+        <button
+          className="btn btn-outline btn-sm"
+          style={{ marginTop: 10 }}
+          onClick={retry}
+        >
+          Повторить
+        </button>
       </Empty>
     )
   }
+  if (!forecast.leg_id) {
+    return (
+      <Empty icon="check" title="Лимитирующих участков нет">
+        На оставшемся маршруте нет участков, где проверяется глубина.
+      </Empty>
+    )
+  }
+  const series = forecast.segments.find((x) => x.availability === 'ok')
+  const missing = forecast.segments.filter((x) => x.availability !== 'ok')
+  const issued = series?.issued_at
   return (
     <>
       <div className="blk">
-        <h4>Глубина на перекате, см</h4>
-        <div className="mini-chart">
-          <MiniChart passDay={s.id === 'NH-014' ? 38 : 26} />
-        </div>
+        <h4>Глубина: {forecast.leg_name}, см</h4>
+        {series ? (
+          <div className="mini-chart">
+            <MiniChart
+              points={series.points}
+              threshold={forecast.threshold_cm}
+              passDate={forecast.planned_passage_on}
+              windowCloses={forecast.window_closes_on}
+            />
+          </div>
+        ) : (
+          <Empty icon="cloud" title="Нет прогноза">
+            {missing[0]?.reason || 'Для участка нет ни измерений, ни прогноза.'}
+          </Empty>
+        )}
         <div className="legend-row">
           <span>
-            <i></i>Наблюдения
+            <i></i>Измерения
           </span>
           <span>
             <i className="fc"></i>Прогноз
           </span>
-          <span>
-            <i className="thr"></i>290 см
-          </span>
+          {forecast.threshold_cm !== null && (
+            <span>
+              <i className="thr"></i>
+              {Math.round(forecast.threshold_cm)} см
+            </span>
+          )}
         </div>
         <p className="note" style={{ marginTop: 6 }}>
-          Участок Нижнеянск — Усть-Куйга · синтетический ряд · обновлено 05.08,
-          06:00
+          Участок {series?.segment_id ?? '—'} · {series?.source}{' '}
+          {series?.version} · выпуск {issued ? dm(issued) + ', 06:00' : '—'}
         </p>
       </div>
       <div className="riskbox">
         <span>Оценка риска поставки</span>
-        <b>{s.st === 'delayed' ? 'Срыв зафиксирован' : 'Риск задержки'}</b>
+        <b>{ST[s.st][0]}</b>
         <ul>
-          <li>Окно в грузу (290 см): примерно до 14.08</li>
-          <li>Плановый проход: {s.id === 'NH-014' ? '22.08' : '10.08'}</li>
-          <li>Учтены прогноз глубины, осадка и график рейса</li>
+          {forecast.draft_cm !== null && (
+            <li>
+              Осадка {Math.round(forecast.draft_cm)} см + запас ={' '}
+              {Math.round(forecast.threshold_cm ?? 0)} см
+            </li>
+          )}
+          {forecast.window_closes_on && (
+            <li>Окно для этого судна: до {dm(forecast.window_closes_on)}</li>
+          )}
+          {forecast.planned_passage_on && (
+            <li>Проход по плану: {dm(forecast.planned_passage_on)}</li>
+          )}
+          <li>Вероятности не показываем: вероятностной модели пока нет</li>
         </ul>
       </div>
+      {missing.map((m) => (
+        <div key={m.segment_id} className="callout">
+          {m.segment_id}: {m.reason}
+        </div>
+      ))}
       <div className="callout">
-        Показана расчётная глубина судового хода, а не уровень на гидропосту.
-        Пересчёт одного в другое — допущение демо.
+        Показана доступная глубина судового хода из синтетического ряда, а не
+        уровень на гидропосту.
       </div>
     </>
   )
 }
 
 function VariantsTab({ s }: { s: Shipment }) {
-  const { currentVariant, chooseVariant } = useApp()
-  const vs = VARS[s.id]
-  if (s.st === 'no_data') {
+  const { currentVariant, chooseVariant, calc, calcState, variants, retry } =
+    useApp()
+  if (calcState === 'loading' || (calcState === 'idle' && !calc)) {
+    return (
+      <>
+        <p className="note">Расчёт вариантов на сервере…</p>
+        <div className="skel"></div>
+        <div className="skel"></div>
+      </>
+    )
+  }
+  if (calcState === 'error' || !calc) {
+    return (
+      <Empty tone="bad" icon="cloud" title="Расчёт не выполнен">
+        Сервер не ответил. Варианты не подставляются, повторите запрос.
+        <br />
+        <button
+          className="btn btn-outline btn-sm"
+          style={{ marginTop: 10 }}
+          onClick={retry}
+        >
+          Повторить
+        </button>
+      </Empty>
+    )
+  }
+  if (calc.result_status === 'insufficient_data') {
     return (
       <Empty icon="cloud" title="Нельзя рассчитать варианты">
-        Нет актуального положения груза. Запросите отметку у перевозчика и
-        повторите расчёт.
+        {calc.reason} Запросите данные и повторите расчёт.
       </Empty>
     )
   }
-  if (NOALT[s.id]) {
+  if (calc.result_status === 'no_feasible_alternative') {
     return (
-      <Empty tone="bad" icon="alert" title="Выполнимой альтернативы нет">
-        {NOALT[s.id]}
-      </Empty>
+      <>
+        <Empty tone="bad" icon="alert" title="Выполнимой альтернативы нет">
+          {calc.reason}
+        </Empty>
+        <div className="blk">
+          <h4>Что проверили</h4>
+          <ul className="note">
+            {calc.rejected.map((r, i) => (
+              <li key={i}>
+                <b>{r.title}.</b> {r.reason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </>
     )
   }
-  if (!vs) {
+  if (!variants) {
     return (
       <Empty icon="check" title="Корректировка не нужна">
-        Поставка идёт по графику.
+        {s.st === 'delivered'
+          ? 'Груз доставлен.'
+          : 'Исходный план выполним в срок.'}
       </Empty>
     )
   }
+  const vs = variants
   const current = currentVariant(s)
   const base = vs[0]
   return (
     <>
       <p className="note">
-        {vs.length - 1} варианта и исходный план · расчёт на 05.08 · выберите,
-        чтобы увидеть маршрут
+        {vs.length - 1} {vs.length - 1 === 1 ? 'вариант' : 'варианта'} и
+        исходный план · расчёт на {dm(calc.as_of)} · {calc.algorithm_version}
       </p>
+      {calc.tradeoff && <div className="callout">{calc.tradeoff}</div>}
       {vs.map((v) => {
         const selected = current?.id === v.id
         return (
@@ -287,14 +384,9 @@ function VariantsTab({ s }: { s: Shipment }) {
                 <b className="tnum">{mln(v.c)}</b>
               </div>
               <div>
-                <span>К плану</span>
+                <span>К сроку</span>
                 <b className="tnum">
-                  {v.base
-                    ? '—'
-                    : '+' +
-                      (v.c - base.c).toLocaleString('ru-RU', {
-                        maximumFractionDigits: 1,
-                      })}
+                  {v.base ? '—' : fmt(Math.round(v.byDue ?? 0)) + ' т'}
                 </b>
               </div>
             </div>
@@ -304,6 +396,12 @@ function VariantsTab({ s }: { s: Shipment }) {
               </p>
               <p>
                 <b>Ресурсы.</b> {v.res}
+              </p>
+              <p>
+                <b>Объём.</b> {v.vol}
+                {base.c === null && !v.base
+                  ? ' · стоимость исходного плана при срыве не рассчитана'
+                  : ''}
               </p>
               <ul>
                 {v.lim.map((l) => (
@@ -331,20 +429,25 @@ const TAB_LABELS: [PanelTab, string][] = [
 ]
 
 export function ShipmentCard({ s }: { s: Shipment }) {
-  const { ptab, setPtab, select, saved, currentVariant, saveScenario } =
-    useApp()
-  const vs = VARS[s.id]
+  const {
+    ptab,
+    setPtab,
+    select,
+    saved,
+    currentVariant,
+    saveScenario,
+    calc,
+    variants,
+  } = useApp()
   const attention = s.st === 'risk' || s.st === 'delayed'
   const current = currentVariant(s)
   const isSaved = Boolean(
-    current && saved.some((x) => x.s === s.id && x.v === current.id),
+    current &&
+    calc &&
+    saved.some((x) => x.calculationId === calc.id && x.v === current.id),
   )
   const showVariantsFoot =
-    ptab === 'vars' &&
-    s.st !== 'no_data' &&
-    !NOALT[s.id] &&
-    Boolean(vs) &&
-    Boolean(current)
+    ptab === 'vars' && Boolean(variants) && Boolean(current)
 
   return (
     <>
@@ -355,7 +458,7 @@ export function ShipmentCard({ s }: { s: Shipment }) {
           </span>
           <h3>{s.cargo}</h3>
           <p className="r tnum">
-            Якутск → {N[s.to].n} · {fmt(s.v)} т
+            Якутск → {s.toName ?? s.to} · {fmt(s.v)} т
           </p>
         </div>
         <button
@@ -375,7 +478,7 @@ export function ShipmentCard({ s }: { s: Shipment }) {
             onClick={() => setPtab(key)}
           >
             {label}
-            {key === 'vars' && vs ? ` · ${vs.length - 1}` : ''}
+            {key === 'vars' && variants ? ` · ${variants.length - 1}` : ''}
           </button>
         ))}
       </div>
@@ -409,7 +512,7 @@ export function ShipmentCard({ s }: { s: Shipment }) {
             {isSaved ? 'Сценарий сохранён' : 'Сохранить сценарий'}
           </button>
           <p className="note" style={{ textAlign: 'center' }}>
-            Сохранение не отправляет распоряжения перевозчику
+            Сохранение не отправляет распоряжения перевозчику и не меняет план
           </p>
         </div>
       )}
