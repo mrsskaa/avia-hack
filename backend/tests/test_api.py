@@ -108,6 +108,14 @@ def test_calculation_idempotent_and_scenarios_survive_reload(client):
 
 def test_forecast_endpoints(client):
     fc = client.get("/api/v1/shipments/NH-014/forecast", params={"as_of": "2026-08-05"}).json()
+    signal = next(s for s in fc["low_water_signals"] if s["point_id"] == "dzhangky")
+    direct = client.get("/api/v1/risk/forecast", params={
+        "point_id": "dzhangky", "as_of": "2026-08-04", "version": "until_2025",
+    }).json()
+    assert signal["model_version"] == direct["model_version"]
+    assert signal["horizons"] == [
+        {k: h[k] for k in ("horizon_days", "probability")} for h in direct["horizons"]
+    ]
     assert fc["leg_id"] == "bar" and fc["threshold_cm"] == 300
     raw = client.get("/api/v1/forecasts", params={"segment_id": "lower-lena"}).json()
     assert raw["availability"] == "no_data"

@@ -7,6 +7,7 @@ from datetime import date, datetime, time, timedelta, timezone
 
 from sqlalchemy import Connection, select
 
+from ..risk import service as risk
 from ..corridors.models import navigation_records, sources
 from .domain import (
     Booking,
@@ -87,6 +88,20 @@ class CorridorContext:
             for b in self.bookings
         )
         meta = {sid: (s.cargo, s.category) for sid, s in self.shipments.items()}
+        # Региональные сигналы для речных плеч у соответствующего гидропоста.
+        stations = {"ust-kuyga": "dzhangky", "yakutsk": "tabaga"}
+        signals = {}
+        # Для утреннего решения используем последний завершённый день наблюдений.
+        observed_on = as_of - timedelta(days=1)
+        for leg in self.legs.values():
+            if leg.mode != "river" or self.corridor_id != "yana":
+                continue
+            station = stations.get(leg.from_node) or stations.get(leg.to_node)
+            if station and observed_on.year >= 2026:
+                try:
+                    signals[leg.id] = risk.forecast(station, observed_on, "until_2025")
+                except risk.RiskDataError:
+                    pass
         return CalcInput(
             self.corridor_id,
             decision_at,
@@ -98,6 +113,7 @@ class CorridorContext:
             forecasts,
             self.parameters,
             meta,
+            signals,
         )
 
 
