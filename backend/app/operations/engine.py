@@ -12,13 +12,13 @@ from datetime import date, timedelta
 
 from .domain import Booking, CalcInput, Leg, Unavailability, Vessel
 
-ALGORITHM_VERSION = "northway-calc-1.0"
+ALGORITHM_VERSION = "northway-calc-1.1"
 MAX_SHIFT_VARIANTS = 2
 MAX_TRIPS = 4
 
 RANKING_RULE = (
     "Сначала варианты, в которых проход возможен. Затем больше тонн к плановому сроку, "
-    "меньше недовоза, более ранняя дата завершения. Варианты с известной стоимостью идут "
+    "меньше недовоза. При сигнале ML предпочтителен более ранний проход проблемного плеча, затем более раннее завершение. Варианты с известной стоимостью идут "
     "раньше неизвестной, затем дешевле. При равенстве меньше затронутых поставок, затем по id."
 )
 
@@ -731,10 +731,20 @@ def rank_key(v: Variant, inp: CalcInput, delivered: float) -> tuple:
     total = v.tonnes_by(inp, date.max, delivered)
     completion = v.completion() or date.max
     cost = v.cost()
+    # При равной доставке приоритет получает вариант с меньшим ожиданием прохода
+    # у поста с активным сигналом. За пределами горизонта варианты равнозначны.
+    wait_days = 0
+    for lot in v.lots:
+        for step in lot.chain.steps:
+            signal = inp.low_water_signals.get(step.leg_id)
+            if signal and step.depart_on and signal["level"] != "normal":
+                horizon = max(h["horizon_days"] for h in signal["horizons"] if h["alarm"])
+                wait_days = max(wait_days, min(horizon, max(0, (step.depart_on - date.fromisoformat(signal["as_of"])).days)))
     return (
         status_rank,
         -round(by_due),
         round(inp.shipment.volume_t - total),
+        wait_days,
         completion,
         0 if cost is not None else 1,
         cost if cost is not None else 0,
@@ -961,6 +971,9 @@ def variant_payload(inp: CalcInput, v: Variant, delivered: float) -> dict:
         if lp.chain.status == "ok" and not any(inp.legs[st.leg_id].mode == "winter_road" for st in lp.chain.steps):
             water += lp.lot.tonnes
     limits = list(v.limits)
+    for station in {sig["point_id"]: sig for lid, sig in inp.low_water_signals.items() if lid in legs}.values():
+        if station["level"] != "normal":
+            limits.append(f"ML: риск маловодья у поста {station['name']}. При равном объёме доставки предпочтителен ранний проход.")
     prob = v.problem()
     if prob:
         limits.insert(0, prob.reason)

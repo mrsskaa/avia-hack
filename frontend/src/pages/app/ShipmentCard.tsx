@@ -6,6 +6,7 @@ import { daysBetween, dm, fmt, mln } from '@/lib/format'
 import { useApp } from './appContext'
 import type { PanelTab } from './appContext'
 import { MiniChart } from './MiniChart'
+import { ShipmentAssistant } from './ShipmentAssistant'
 import { StatusBadge } from './StatusBadge'
 
 function Ring({ frac, color }: { frac: number; color: string }) {
@@ -195,11 +196,40 @@ function ForecastTab({ s }: { s: Shipment }) {
       </Empty>
     )
   }
+  const radar = (
+    <div className="blk">
+      <h4>ML-прогноз маловодья</h4>
+      {forecast.low_water_signals?.length ? (
+        forecast.low_water_signals.map((signal) => (
+          <p key={signal.point_id}>
+            <b>{signal.name}</b> · {dm(signal.as_of)} ·{' '}
+            {signal.level === 'alarm'
+              ? 'Тревога'
+              : signal.level === 'watch'
+                ? 'Внимание'
+                : 'Норма'}
+            <br />
+            {signal.horizons
+              .map(
+                (h) =>
+                  `${h.horizon_days} дней: ${h.probability.toLocaleString('ru-RU', { style: 'percent', maximumFractionDigits: 2 })}`,
+              )
+              .join(' · ')}
+          </p>
+        ))
+      ) : (
+        <p>Для оставшегося маршрута на эту дату сигнал отсутствует.</p>
+      )}
+    </div>
+  )
   if (!forecast.leg_id) {
     return (
-      <Empty icon="check" title="Лимитирующих участков нет">
-        На оставшемся маршруте нет участков, где проверяется глубина.
-      </Empty>
+      <>
+        {radar}
+        <Empty icon="check" title="Лимитирующих участков нет">
+          На оставшемся маршруте нет участков, где проверяется глубина.
+        </Empty>
+      </>
     )
   }
   const series = forecast.segments.find((x) => x.availability === 'ok')
@@ -207,8 +237,9 @@ function ForecastTab({ s }: { s: Shipment }) {
   const issued = series?.issued_at
   return (
     <>
+      {radar}
       <div className="blk">
-        <h4>Глубина: {forecast.leg_name}, см</h4>
+        <h4>Демонстрационная глубина: {forecast.leg_name}, см</h4>
         {series ? (
           <div className="mini-chart">
             <MiniChart
@@ -445,6 +476,7 @@ export function ShipmentCard({ s }: { s: Shipment }) {
     saveScenario,
     calc,
     variants,
+    asOf,
   } = useApp()
   const attention = s.st === 'risk' || s.st === 'delayed'
   const current = currentVariant(s)
@@ -489,10 +521,21 @@ export function ShipmentCard({ s }: { s: Shipment }) {
           </button>
         ))}
       </div>
-      <div className="cd-b flip" key={`${s.id}|${ptab}`}>
-        {ptab === 'card' && <SupplyTab s={s} />}
-        {ptab === 'fc' && <ForecastTab s={s} />}
-        {ptab === 'vars' && <VariantsTab s={s} />}
+      <div className="cd-b">
+        <div className="flip shipment-tab-content" key={`${s.id}|${ptab}`}>
+          {ptab === 'card' && <SupplyTab s={s} />}
+          {ptab === 'fc' && <ForecastTab s={s} />}
+          {ptab === 'vars' && <VariantsTab s={s} />}
+        </div>
+        <ShipmentAssistant
+          key={`${s.id}|${asOf}`}
+          shipmentId={s.id}
+          asOf={asOf}
+          calculationId={
+            calc?.shipment_id === s.id && calc.as_of === asOf ? calc.id : null
+          }
+          variantId={current?.id}
+        />
       </div>
       {ptab === 'card' && attention && (
         <div className="cd-f">

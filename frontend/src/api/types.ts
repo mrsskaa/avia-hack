@@ -163,6 +163,14 @@ export interface ApiForecast {
 }
 
 export interface ApiShipmentForecast {
+  low_water_signals?: {
+    point_id: string
+    name: string
+    as_of: string
+    level: string
+    model_version: string
+    horizons: { horizon_days: number; probability: number }[]
+  }[]
   shipment_id: string
   as_of: string
   leg_id: string | null
@@ -200,4 +208,15 @@ export interface ApiScenario {
   as_of: string
   name: string
   created_at: string
+}
+export interface ApiAssistantMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface ApiAssistantAnswer {
+  answer: string
+  facts: { label: string; value: string; source: string }[]
+  tools_used: string[]
+  mode: 'llm' | 'fallback'
 }

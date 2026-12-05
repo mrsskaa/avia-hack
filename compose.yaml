@@ -23,6 +23,10 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-northway}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-northway_dev}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-30}
     depends_on:
       db:
         condition: service_healthy

@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     postgres_user: str = "northway"
     postgres_password: SecretStr = SecretStr("northway_dev")
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    llm_base_url: str = ""
+    llm_api_key: SecretStr | None = None
+    llm_model: str = ""
+    llm_timeout_s: float = Field(default=30, gt=0, le=30)
 
     @property
     def database_url(self) -> URL:
