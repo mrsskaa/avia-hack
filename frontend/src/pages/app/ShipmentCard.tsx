@@ -502,7 +502,9 @@ export function ShipmentCard({ s }: { s: Shipment }) {
   const isSaved = Boolean(
     current &&
     calc &&
-    saved.some((x) => x.calculationId === calc.id && x.v === current.id),
+    saved.some(
+      (x) => x.canDelete && x.calculationId === calc.id && x.v === current.id,
+    ),
   )
   const showVariantsFoot =
     ptab === 'vars' && Boolean(variants) && Boolean(current)
