@@ -33,6 +33,9 @@ export interface SavedScenario {
 
 /** День навигации 0 = 15.07.2026; 21 = 05.08 — срез демо по умолчанию */
 export const DEFAULT_DAY = 21
+export const MAX_DAY = 77
+export const dayOf = (iso: string) =>
+  (Date.parse(iso) - Date.parse(dayToIso(0))) / 86_400_000
 export const dayToIso = (d: number): string =>
   new Date(Date.UTC(2026, 6, 15 + d)).toISOString().slice(0, 10)
 
@@ -55,6 +58,9 @@ export interface AppController {
   setQ: (q: string) => void
   resetFilters: () => void
   saved: SavedScenario[]
+  scenarioState: Async
+  retryScenarios: () => void
+  openScenario: (calculation: ApiCalculation, variantId: string) => void
   scnActive: string | null
   setScnActive: (id: string | null) => void
   day: number

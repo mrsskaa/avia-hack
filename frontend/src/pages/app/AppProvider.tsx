@@ -11,7 +11,14 @@ import type {
 } from '@/api/types'
 import type { MapGeo, Shipment, Variant } from '@/data/northway'
 import { dm } from '@/lib/format'
-import { Ctx, DEFAULT_DAY, dayToIso, isAttention } from './appContext'
+import {
+  Ctx,
+  DEFAULT_DAY,
+  MAX_DAY,
+  dayOf,
+  dayToIso,
+  isAttention,
+} from './appContext'
 import type {
   AppController,
   Async,
@@ -107,6 +114,11 @@ export function AppProvider({
   const [q, setQ] = useState('')
   const [server, setServer] = useState<SavedScenario[]>([])
   const [legacy, setLegacy] = useState<SavedScenario[]>(loadLegacy)
+  const [archive, setArchive] = useState<ApiCalculation | null>(null)
+  const [scenarioReload, setScenarioReload] = useState(0)
+  const [scenarioResult, setScenarioResult] = useState<Loaded<null>>({
+    key: '',
+  })
   const [scnActive, setScnActive] = useState<string | null>(null)
   const [day, setDayState] = useState(DEFAULT_DAY)
   const [appliedDay, setAppliedDay] = useState(DEFAULT_DAY)
@@ -134,6 +146,23 @@ export function AppProvider({
     toastTimer.current = window.setTimeout(() => setToastOn(false), 3000)
   }, [])
 
+  const scenarioKey = `${sliceKey}|${scenarioReload}`
+  useEffect(() => {
+    const ctrl = new AbortController()
+    api
+      .scenarios(ctrl.signal)
+      .then((rows) => {
+        if (ctrl.signal.aborted) return
+        setServer(rows.map(fromApi))
+        setScenarioResult({ key: scenarioKey })
+      })
+      .catch((e) => {
+        if (!ctrl.signal.aborted)
+          setScenarioResult({ key: scenarioKey, error: message(e) })
+      })
+    return () => ctrl.abort()
+  }, [scenarioKey])
+
   // срез: сеть, поставки, ряд глубины для шкалы — один и тот же as_of для карты, таблицы и KPI
   useEffect(() => {
     const ctrl = new AbortController()
@@ -142,9 +171,8 @@ export function AppProvider({
       api.network(CORRIDOR, ctrl.signal),
       api.shipments(CORRIDOR, asOf, ctrl.signal),
       api.forecast(CORRIDOR, LIMITING_SEGMENT, asOf, ctrl.signal),
-      api.scenarios(ctrl.signal),
     ])
-      .then(([net, items, fc, scn]) => {
+      .then(([net, items, fc]) => {
         setSlice({
           key,
           value: {
@@ -153,7 +181,6 @@ export function AppProvider({
             corridorForecast: fc,
           },
         })
-        setServer(scn.map(fromApi))
       })
       .catch((e) => {
         if (!aborted(e))
@@ -178,20 +205,21 @@ export function AppProvider({
       .shipmentForecast(sel, asOf, ctrl.signal)
       .then((f) => setForecastR({ key, value: f }))
       .catch(fail(setForecastR))
-    api
-      .calculate(sel, asOf, ctrl.signal)
-      .then((c) => setCalcR({ key, value: c }))
-      .catch(fail(setCalcR))
+    if (!archive)
+      api
+        .calculate(sel, asOf, ctrl.signal)
+        .then((c) => setCalcR({ key, value: c }))
+        .catch(fail(setCalcR))
     return () => ctrl.abort()
-  }, [sel, asOf, selKey])
+  }, [sel, asOf, selKey, archive])
 
   const state = <T,>(r: Loaded<T>): Async =>
     !selKey ? 'idle' : r.key !== selKey ? 'loading' : r.error ? 'error' : 'ok'
   const detailState = state(detailR)
-  const calcState = state(calcR)
+  const calcState = archive ? 'ok' : state(calcR)
   const forecastState = state(forecastR)
   const detail = detailState === 'ok' ? detailR.value : undefined
-  const calc = calcState === 'ok' ? (calcR.value ?? null) : null
+  const calc = archive ?? (calcState === 'ok' ? (calcR.value ?? null) : null)
   const forecast = forecastState === 'ok' ? (forecastR.value ?? null) : null
   const all = useMemo(() => slice.value?.all ?? [], [slice.value])
   const geo = slice.value?.geo ?? null
@@ -236,6 +264,7 @@ export function AppProvider({
   }, [all, filter, extra, q])
 
   const select = useCallback((id: string | null, tab?: PanelTab) => {
+    setArchive(null)
     setSel(id)
     if (id) setPtab(tab ?? 'card')
     setView('map')
@@ -261,6 +290,7 @@ export function AppProvider({
         .then((x) => {
           const item = fromApi(x)
           setServer((p) => [item, ...p.filter((y) => y.id !== item.id)])
+          setScenarioReload((n) => n + 1)
           setScnActive(item.id)
           showToast(
             <>
@@ -285,6 +315,7 @@ export function AppProvider({
       api
         .deleteScenario(id)
         .then(() => {
+          setScenarioReload((n) => n + 1)
           setServer((p) => p.filter((x) => x.id !== id))
           setScnActive(null)
           showToast('Сценарий удалён, действует исходный план')
@@ -304,6 +335,7 @@ export function AppProvider({
   )
 
   const recalc = useCallback(() => {
+    setArchive(null)
     setAppliedDay(day)
     if (day === appliedDay) setReload((n) => n + 1)
     showToast(`Пересчёт на срез ${dm(dayToIso(day))}`)
@@ -332,6 +364,27 @@ export function AppProvider({
       setQ('')
     },
     saved,
+    scenarioState:
+      scenarioResult.key !== scenarioKey
+        ? 'loading'
+        : scenarioResult.error
+          ? 'error'
+          : 'ok',
+    retryScenarios: () => setScenarioReload((n) => n + 1),
+    openScenario: (calculation, variantId) => {
+      const d = dayOf(calculation.as_of)
+      if (!Number.isInteger(d) || d < 0 || d > MAX_DAY) {
+        showToast('Дата сценария за пределами шкалы навигации')
+        return
+      }
+      setDayState(d)
+      setAppliedDay(d)
+      setArchive(calculation)
+      setSel(calculation.shipment_id)
+      setVsel((p) => ({ ...p, [calculation.shipment_id]: variantId }))
+      setPtab('vars')
+      setView('map')
+    },
     scnActive,
     setScnActive,
     day,

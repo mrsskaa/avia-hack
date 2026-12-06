@@ -1,11 +1,8 @@
 import { Icon } from '@/components/Icon'
 import { dm } from '@/lib/format'
-import { dayToIso, useApp } from './appContext'
+import { dayOf, dayToIso, MAX_DAY, useApp } from './appContext'
 
-const MAX_DAY = 77
 const x = (d: number) => (d / MAX_DAY) * 600
-const dayOf = (iso: string) =>
-  Math.round((Date.parse(iso) - Date.parse('2026-07-15')) / 86_400_000)
 
 export function Dock({ onCollapse }: { onCollapse: () => void }) {
   const { day, setDay, st, sel, recalc, corridorForecast, forecast } = useApp()

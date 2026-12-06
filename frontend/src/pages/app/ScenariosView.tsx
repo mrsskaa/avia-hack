@@ -22,7 +22,9 @@ export function ScenariosView() {
     scnActive,
     setScnActive,
     select,
-    chooseVariant,
+    openScenario,
+    scenarioState,
+    retryScenarios,
     removeScenario,
     all,
     geo,
@@ -46,9 +48,28 @@ export function ScenariosView() {
     return () => ctrl.abort()
   }, [calcId])
 
+  const notice =
+    scenarioState === 'error' ? (
+      <div className="callout" role="alert">
+        {saved.length
+          ? 'Не удалось обновить сценарии. Показан последний доступный список.'
+          : 'Не удалось загрузить сохранённые сценарии.'}{' '}
+        <button className="btn btn-outline btn-sm" onClick={retryScenarios}>
+          Повторить
+        </button>
+      </div>
+    ) : null
+  if (!saved.length && scenarioState !== 'ok') {
+    return (
+      <div className="page">
+        {notice ?? <p role="status">Загружаем сценарии…</p>}
+      </div>
+    )
+  }
   if (!saved.length) {
     return (
       <div className="page">
+        {notice}
         <div
           style={{ maxWidth: 520, margin: '12vh auto 0', textAlign: 'center' }}
         >
@@ -118,6 +139,7 @@ export function ScenariosView() {
   ) {
     return (
       <div className="page">
+        {notice}
         <div className="page-h">
           <div>
             <h1>Сценарии</h1>
@@ -183,6 +205,7 @@ export function ScenariosView() {
 
   return (
     <div className="page">
+      {notice}
       <div className="page-h">
         <div>
           <h1>Сценарии</h1>
@@ -292,10 +315,7 @@ export function ScenariosView() {
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button
               className="btn btn-primary btn-sm"
-              onClick={() => {
-                chooseVariant(shipment.id, v.id)
-                select(shipment.id, 'vars')
-              }}
+              onClick={() => openScenario(calc, v.id)}
             >
               Открыть на карте
             </button>
