@@ -184,3 +184,26 @@ def test_toy_schedule_conflict_higher_priority_waits():
     assert v is not None and not v["affected"]
     step = next(s for lot in v["lots"] for s in lot["steps"] if s["vessel_id"] == "small")
     assert step["depart_on"] >= "2030-07-11"
+
+
+def test_vessel_search_checks_more_than_twenty_consecutive_bookings():
+    from datetime import timedelta
+
+    start = date(2030, 7, 2)
+    bookings = [{"vessel_id": "big", "shipment_id": "T-3", "starts_on": start + timedelta(days=n),
+                 "ends_on": start + timedelta(days=n)} for n in range(25)]
+    inp = toy_context(booking=bookings).calc_input("T-1", start)
+    first = evaluate_status(inp)["base"]["lots"][0]["steps"][0]
+    assert first["depart_on"] == "2030-07-27"
+
+
+def test_unknown_earliest_price_is_never_used_for_a_surcharge(monkeypatch):
+    from app.operations.engine import Variant
+
+    original = Variant.cost
+    monkeypatch.setattr(Variant, "cost", lambda self: None if self.id == "shift-2026-08-06" else original(self))
+    result = calc(yana_context())
+    alts = result["variants"][1:]
+    earliest = min(alts, key=lambda v: v["completion_on"])
+    assert earliest["cost_rub"] is None and any(v["cost_rub"] is not None for v in alts)
+    assert result["tradeoff"] is None

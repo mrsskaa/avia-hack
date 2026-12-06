@@ -78,3 +78,43 @@ def test_assistant_sees_finance_and_aggregator_cause(monkeypatch):
     monkeypatch.setattr(window, "ice_enabled", lambda: True)
     texts = [e.text for e in ShipmentTools(yana_context(), "NH-014", date(2026, 9, 10)).get_forecast()]
     assert any("моделям воды и льда" in t and "причина" in t for t in texts)
+
+
+def test_future_payment_is_hidden_even_after_loading_later_slice():
+    paid = finance.record("yana", "NH-011", date(2026, 7, 1))
+    pending = finance.record("yana", "NH-011", date(2026, 6, 20))
+    assert paid["payment"]["status"] == "paid"
+    assert pending["payment"] == {"status": "pending"}
+    assert finance.assess(pending, date(2026, 6, 20), None)["status"] == "blocked"
+
+
+def test_readiness_limits_routes_and_whole_arrival_forecast():
+    from app.operations.service import summary
+    from app.assistant.tools import ShipmentTools
+    from app.assistant.schemas import Change
+
+    ctx = yana_context()
+    tools = ShipmentTools(ctx, "NH-014", date(2026, 7, 20))
+    tools.inp = replace(tools.inp, finance=rec(payment={"status": "pending"}))
+    result = tools.calculation
+    assert result["result_status"] == "no_feasible_alternative"
+    assert [v["id"] for v in result["variants"]] == ["base"]
+    assert result["variants"][0]["completion_on"] is None
+    assert tools.what_if(Change(kind="shift", days=1))[0].id == "what_if_unavailable"
+
+    info = summary(ctx, "NH-031", date(2026, 8, 5), detail=True)
+    assert info["status_cause"] == "finance"
+    assert info["due_on"] == date(2026, 8, 8)
+    assert info["completion_on"] == date(2026, 8, 16)
+    assert info["base_plan"]["completion_on"] == "2026-08-16"
+    assert info["base_plan"]["lots"][0]["steps"][0]["depart_on"] == "2026-08-15"
+    assert info["base_plan"]["delivered_by_due_t"] == 0
+    assert "16.08" in info["stages"][-1]["meta"]
+
+
+def test_known_payment_date_bounds_alternatives_even_when_plan_already_at_risk():
+    inp = yana_context().calc_input("NH-014", date(2026, 7, 20))
+    result = calculate(replace(inp, finance=rec(payment={"status": "pending", "expected_on": "2026-08-09"})))
+    for variant in result["variants"]:
+        for lot in variant["lots"]:
+            assert lot["steps"][0]["depart_on"] >= "2026-08-12"

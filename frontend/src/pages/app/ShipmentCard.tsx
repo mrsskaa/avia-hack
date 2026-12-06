@@ -69,7 +69,15 @@ function SupplyTab({ s }: { s: Shipment }) {
   const attention = s.st === 'risk' || s.st === 'delayed'
   const nowStage = s.stages.find(([, , kind]) => kind === 'now')?.[0]
   let hero: ReactNode
-  if (s.st === 'risk') {
+  if (s.statusCause === 'finance') {
+    hero = (
+      <div className="hero-stat">
+        <span>Готовность к отгрузке</span>
+        <b>Финансовый риск</b>
+        <p>{s.reason}</p>
+      </div>
+    )
+  } else if (s.st === 'risk') {
     const days = s.windowCloses ? daysBetween(asOf, s.windowCloses) : null
     hero = (
       <div className="hero-stat">

@@ -80,8 +80,11 @@ tura["level"] = np.where(tura.p14 >= thr14, "тревога", np.where(tura.p30 
 peak = tura[tura.date <= "2026-07-15"].sort_values("q_m3s").date.iloc[-1]
 post = tura[tura.date > peak]
 closure = post[post.q_m3s < qnav].date.iloc[0]
-watch_day = post[post.p30 >= thr30].date.iloc[0]
-alarm_day = post[post.p14 >= thr14].date.iloc[0]
+# Наблюдение за закрытием начинается с первого дня открытой навигации с нормальным сигналом.
+open_day = tura[(tura.q_m3s >= qnav) & (tura.level == "норма")].date.iloc[0]
+monitoring = tura[tura.date > open_day]
+watch_day = monitoring[monitoring.p30 >= thr30].date.iloc[0]
+alarm_day = monitoring[monitoring.p14 >= thr14].date.iloc[0]
 q = tura.set_index("date").q_m3s
 
 
@@ -108,31 +111,38 @@ def as_is():
 def with_module(sc: dict):
     signal = (watch_day if sc["signal"] == "watch" else alarm_day) + pd.Timedelta(days=sc["extra_delay_days"])
     ready = signal + pd.Timedelta(days=v(P["prep_days_after_signal"]))
-    at_risk = [s for s in LOG["shipments"] if not passes(pd.Timestamp(s["planned_departure"]))]
-    flex = sc["fleet_flex_share"] * sum(s["tonnes"] for s in at_risk)
+    horizon = 30 if sc["signal"] == "watch" else 14
+    close_by = (watch_day if sc["signal"] == "watch" else alarm_day) + pd.Timedelta(days=horizon)
+    transit = pd.Timedelta(days=v(P["transit_to_tunguska_mouth_days"]) + v(P["transit_tunguska_to_tura_days"]))
+    pending = {s["id"] for s in LOG["shipments"] if pd.Timestamp(s["planned_departure"]) >= signal
+               and pd.Timestamp(s["planned_departure"]) + transit >= close_by}
+    flex = sc["fleet_flex_share"] * sum(s["tonnes"] for s in LOG["shipments"] if s["id"] in pending)
     rows, total = [], 0.0
     for s in sorted(LOG["shipments"], key=lambda s: (s["category"], s["planned_departure"])):
         dep, t = pd.Timestamp(s["planned_departure"]), s["tonnes"]
-        if passes(dep):
-            rows.append({**s, "mode": "река (по плану)", "moved_t": 0, "new_departure": None, "cost_rub": round(t * v(T["river"]))})
-            total += t * v(T["river"]); continue
         earliest = max(ready, dep - pd.Timedelta(days=v(P["max_advance_days"])))
-        # Без подглядывания: будущий расход неизвестен, поэтому берём первую доступную дату и не перебираем более поздние.
-        new_dep = earliest if passes(earliest) else None
-        take = min(t, flex) if new_dep is not None else 0.0
+        take = min(t, flex) if s["id"] in pending and earliest < dep and earliest + transit < close_by else 0
         flex -= take
         moved = take * sc["acceptance"]
-        rest = t - moved
-        cost = moved * (v(T["river"]) + v(T["early_dispatch_premium"]))
-        acc = sc["acceptance"]
-        if s["category"] == 1:
-            cost += rest * (acc * v(T["avia_contracted"]) + (1 - acc) * v(T["avia_emergency"]))
-            mode = "река раньше срока + авиация по контракту" if moved else "авиация по контракту"
-        else:
-            cost += rest * (v(T["winter_road"]) + (1 - acc) * v(T["winter_road_unplanned_extra"]))
-            mode = "река раньше срока + зимник по плану" if moved else "зимник по плану"
-        rows.append({**s, "mode": mode, "moved_t": round(moved), "new_departure": str(new_dep.date()) if moved else None,
-                     "cost_rub": round(cost)})
+        reserve = (t - moved) * sc["acceptance"] if s["id"] in pending else 0
+        regular = t - moved - reserve
+        # Фактический расход определяет результат отправки и расходы после принятия решения.
+        river = (moved if moved and passes(earliest) else 0) + (regular if regular and passes(dep) else 0)
+        failed = t - reserve - river
+        priority = s["category"] == 1
+        planned_rate = v(T["avia_contracted"] if priority else T["winter_road"])
+        emergency_rate = v(T["avia_emergency"]) if priority else v(T["winter_road"]) + v(T["winter_road_unplanned_extra"])
+        cost = river * v(T["river"]) + moved * v(T["early_dispatch_premium"]) + reserve * planned_rate + failed * emergency_rate
+        modes = []
+        if river:
+            modes.append("река")
+        if reserve:
+            modes.append("авиация по контракту" if priority else "зимник по плану")
+        if failed:
+            modes.append("экстренная авиация" if priority else "внеплановый зимник")
+        rows.append({**s, "mode": " + ".join(modes), "moved_t": round(moved), "reserved_t": round(reserve),
+                     "by_river_t": round(river), "emergency_t": round(failed),
+                     "new_departure": str(earliest.date()) if moved else None, "cost_rub": round(cost)})
         total += cost
     return signal, rows, total
 
@@ -167,7 +177,9 @@ def main() -> None:
     result["sensitivity"] = sens
     print("\nЧувствительность:", json.dumps(sens, ensure_ascii=False))
     tura[["date", "q_m3s", "q_nav_m3s", "p14", "p30", "level"]].to_csv(SYN / "tura_2026_timeline.csv", index=False, float_format="%.4g")
-    json.dump(result, open(SYN / "tura_2026_replay_result.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    payload = json.dumps(result, ensure_ascii=False, indent=2)
+    (SYN / "tura_2026_replay_result.json").write_text(payload, encoding="utf-8")
+    (ROOT.parents[1] / "backend/app/risk/data/tura_2026_replay_result.json").write_text(payload, encoding="utf-8")
 
 
 if __name__ == "__main__":

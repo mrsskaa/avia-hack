@@ -9,7 +9,7 @@ from functools import cached_property
 from ..operations import service
 from ..operations.context import CorridorContext
 from ..operations.engine import (
-    Sim, Variant, build_base, calculate, describe_status, plan_lot, reconstruct, variant_payload,
+    Sim, Variant, calculate, prepare_plan, plan_lot, reconstruct, variant_payload,
     vessel_variants,
 )
 from ..operations.forecast import SYNTHETIC_SOURCE
@@ -237,11 +237,13 @@ class ShipmentTools:
         inp = self.inp
         pos = reconstruct(inp)
         sim = Sim(inp, pos)
-        base = build_base(inp, sim, pos)
+        base, status = prepare_plan(inp, sim, pos)
+        if sim.finance_blocked:
+            return self._unavailable(status["reason"])
         lot_index = next((i for i, lp in enumerate(base.lots) if lp.chain.status != "ok"), 0)
         if not base.lots or not base.lots[lot_index].specs:
             return self._unavailable("В расчёте нет предстоящего рейса для пересчёта.")
-        if describe_status(inp, pos, base)["status"] == "no_data":
+        if status["status"] == "no_data":
             return self._unavailable("В расчёте недостаточно данных о текущем исполнении поставки.")
         lp = base.lots[lot_index]
         source = "what_if"

@@ -33,7 +33,15 @@ def record(corridor_id: str, shipment_id: str, as_of: date) -> dict | None:
     r = data["shipments"].get(shipment_id)
     if r is None or date.fromisoformat(r["known_on"]) > as_of:
         return None
-    return r | {"norms": data["norms"], "source": data["source"]}
+    visible = dict(r)
+    for field, event in (("contract", "signed_on"), ("payment", "paid_on")):
+        details = dict(r.get(field) or {})
+        occurred = _d(details.get(event))
+        if occurred and occurred > as_of:
+            del details[event]
+            details["status"] = "pending"
+            visible[field] = details
+    return visible | {"norms": data["norms"], "source": data["source"]}
 
 
 def _d(value: str | None) -> date | None:

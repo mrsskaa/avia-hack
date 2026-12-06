@@ -185,6 +185,7 @@ class ShipmentSummary(BaseModel):
     due_on: date
     status: ShipmentStatus
     status_reason: str
+    status_cause: Literal["finance"] | None = None
     finance: FinanceOut | None = None
     completion_on: date | None = Field(description="Прогноз завершения по исходному плану")
     problem_leg_id: str | None
@@ -330,6 +331,7 @@ class ScenarioCreate(BaseModel):
 
 
 class ScenarioOut(BaseModel):
+    can_delete: bool
     id: str
     calculation_id: str
     variant_id: str

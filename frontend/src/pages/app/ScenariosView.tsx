@@ -299,12 +299,14 @@ export function ScenariosView() {
             >
               Открыть на карте
             </button>
-            <button
-              className="btn btn-outline btn-sm"
-              onClick={() => removeScenario(cur.id)}
-            >
-              <Icon name="left" /> Вернуться к исходному плану
-            </button>
+            {cur.canDelete && (
+              <button
+                className="btn btn-outline btn-sm"
+                onClick={() => removeScenario(cur.id)}
+              >
+                <Icon name="left" /> Удалить сохранённый сценарий
+              </button>
+            )}
           </div>
         </div>
       </div>

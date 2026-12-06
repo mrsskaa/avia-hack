@@ -11,9 +11,9 @@ from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 
 from ..finance import service as finance_rule
-from .domain import Booking, CalcInput, Leg, Unavailability, Vessel
+from .domain import CalcInput, Leg, Unavailability, Vessel
 
-ALGORITHM_VERSION = "northway-calc-1.2"
+ALGORITHM_VERSION = "northway-calc-1.3"
 MAX_SHIFT_VARIANTS = 2
 MAX_TRIPS = 4
 
@@ -180,6 +180,8 @@ class Sim:
         self.inp = inp
         self.p = inp.parameters
         self.unavailable = position.unavailable
+        self.cargo_ready_on = inp.as_of
+        self.finance_blocked = False
 
     # окно навигации: допущение по участку ∩ плановые периоды каталога, известные на дату решения
     def window_end(self, leg: Leg) -> date | None:
@@ -204,12 +206,6 @@ class Sim:
 
     def transship_days(self, tonnes: float) -> int:
         return max(1, math.ceil(tonnes / self.p.transship_rate_t_day))
-
-    def vessel_blocked_until(self, vessel_id: str, on: date) -> tuple[date | None, str]:
-        for u in self.unavailable:
-            if u.vessel_id == vessel_id and u.starts_on <= on and (u.ends_on is None or u.ends_on >= on):
-                return (u.ends_on + timedelta(days=1) if u.ends_on else None), u.note
-        return on, ""
 
     def check_depth(self, leg: Leg, vessel: Vessel, tonnes: float, start: date, end: date, r: StepResult) -> None:
         draft = vessel.draft_cm(tonnes)
@@ -301,39 +297,33 @@ class Sim:
                 start = ready + timedelta(days=r.transship_days)
                 cost = None if cost is None else cost + spec.tonnes * self.p.transship_cost_rub_t
             depart = max(d for d in (start, spec.not_before, leg.open_from) if d is not None)
-            free_from, why = self.vessel_blocked_until(vessel.id, depart)
             end_window = self.window_end(leg)
-            if free_from is None or (end_window and free_from > end_window):
-                r.status, r.kind = "blocked", "vessel"
-                until = f" до {fmt_day(free_from - timedelta(days=1))}" if free_from else ""
-                r.reason = f"«{vessel.name}» недоступно{until}: {why}".rstrip(": ")
-                return ChainResult(steps, "blocked", None, None, r.reason, r.kind, affected)
-            depart = max(depart, free_from)
             dur = self.duration(leg, vessel)
             if dur is None:
                 r.status, r.kind, r.reason = "unknown", "data", f"Неизвестна длина участка «{leg.name}»"
                 return ChainResult(steps, "unknown", None, None, r.reason, r.kind, affected)
             # занятость флота: свои рейсы этого расчёта и бронирования других поставок
             span = dur * (2 * trips - 1)  # рейсы с возвратом порожнём
-            for _ in range(20):
+            while True:
                 arrive = depart + timedelta(days=span)
-                clash = next(
-                    (iv for iv in busy.get(vessel.id, []) if iv[0] < arrive and iv[1] > depart),
-                    None,
-                )
-                if clash:
-                    depart = clash[1] + timedelta(days=1)
+                outages = [u for u in self.unavailable if u.vessel_id == vessel.id and u.starts_on <= arrive
+                           and (u.ends_on is None or u.ends_on >= depart)]
+                if outages:
+                    outage = max(outages, key=lambda u: u.ends_on or date.max)
+                    if outage.ends_on is None or (end_window and outage.ends_on >= end_window):
+                        r.status, r.kind, r.reason = "blocked", "vessel", f"«{vessel.name}» недоступно: {outage.note}"
+                        return ChainResult(steps, r.status, None, None, r.reason, r.kind, affected)
+                    depart = outage.ends_on + timedelta(days=1)
                     continue
-                booking = self._booking_clash(vessel.id, depart, arrive)
-                if booking is None:
-                    break
-                if booking.category is not None and shipment.category < booking.category:
-                    affected.append(
-                        Affected(booking.shipment_id, vessel.id, (arrive - booking.starts_on).days + 1)
-                    )
-                    break
-                depart = booking.ends_on + timedelta(days=1)
-            arrive = depart + timedelta(days=span)
+                clashes = [b for b in self.inp.bookings if b.vessel_id == vessel.id
+                           and b.shipment_id != shipment.id and b.starts_on <= arrive and b.ends_on >= depart]
+                occupied = [end for start, end in busy.get(vessel.id, []) if start < arrive and end > depart]
+                occupied.extend(b.ends_on for b in clashes if b.category is None or shipment.category >= b.category)
+                if occupied:
+                    depart = max(occupied) + timedelta(days=1)
+                    continue
+                affected.extend(Affected(b.shipment_id, vessel.id, (arrive - b.starts_on).days + 1) for b in clashes)
+                break
             r.depart_on, r.arrive_on = depart, arrive
             if trips > 1:
                 r.note = (r.note + "; " if r.note else "") + f"{trips} рейса"
@@ -366,15 +356,6 @@ class Sim:
             prev_vessel = vessel.id
         return ChainResult(steps, "ok", ready, cost, affected=affected)
 
-    def _booking_clash(self, vessel_id: str, start: date, end: date) -> Booking | None:
-        for b in self.inp.bookings:
-            if b.vessel_id != vessel_id or b.shipment_id == self.inp.shipment.id:
-                continue
-            if b.starts_on <= end and b.ends_on >= start:
-                return b
-        return None
-
-
 # ---------- план партии ----------
 
 
@@ -406,12 +387,15 @@ def lot_start(inp: CalcInput, sim: Sim, lot: Lot) -> tuple[date, str | None, boo
     prev = plan[lot.plan_index - 1].vessel_id if lot.plan_index > 0 else None
     holding = bool(rest and prev and rest[0].vessel_id == prev)
     specs = [StepSpec(p.leg_id, p.vessel_id, lot.tonnes, p.depart_on) for p in rest]
-    return inp.as_of, prev, holding, specs, None
+    return sim.cargo_ready_on, prev, holding, specs, None
 
 
 def plan_lot(inp: CalcInput, sim: Sim, lot: Lot, override: list[StepSpec] | None = None) -> LotPlan:
     ready, prev, holding, specs, current = lot_start(inp, sim, lot)
     specs = override if override is not None else specs
+    if sim.finance_blocked:
+        reason = "Дата готовности груза к отгрузке неизвестна"
+        return LotPlan(lot, ChainResult([], "unknown", None, None, reason, "finance"), ready, specs)
     if current and current.status != "ok":
         chain = ChainResult([current], "unknown", None, None, current.reason, current.kind)
         return LotPlan(lot, chain, ready, specs)
@@ -754,26 +738,29 @@ def rank_key(v: Variant, inp: CalcInput, delivered: float) -> tuple:
     )
 
 
-def describe_status(inp: CalcInput, pos: Position, base: Variant) -> dict:
-    """Статус поставки по исходному плану на дату решения с учётом финансового правила."""
-    out = plan_status(inp, pos, base)
-    fin = finance_check(inp, pos, base)
-    out["finance"] = fin
-    if fin and fin["impact"] and out["status"] == "on_track":
-        out.update(status="risk", reason=fin["reason"], problem_leg=fin["leg_id"], planned_passage_on=fin["shifted_depart_on"],
-                   cause="finance")
-    return out
-
-
 WINDOW_CAUSE = {"water": "маловодье", "ice": "ледостав", "water_and_ice": "маловодье и ледостав"}
 
 
-def finance_check(inp: CalcInput, pos: Position, base: Variant) -> dict | None:
-    """Финансы → сдвиг отгрузки → проверка: срок поставки, навигация по каталогу, закрытие окна по ML.
+def prepare_plan(inp: CalcInput, sim: Sim, pos: Position) -> tuple[Variant, dict]:
+    original = build_base(inp, sim, pos)
+    initial = plan_status(inp, pos, original)
+    fin = finance_assessment(inp, pos, original)
+    initial["finance"] = fin
+    if not fin or fin["status"] == "ok":
+        return original, initial
+    sim.finance_blocked = fin["status"] == "blocked"
+    sim.cargo_ready_on = max(inp.as_of, fin["ready_on"] or inp.as_of)
+    base = build_base(inp, sim, pos)
+    finance_impact(inp, fin, original, base)
+    if sim.finance_blocked or (fin["impact"] and initial["status"] == "on_track"):
+        initial.update(status="risk", reason=fin["reason"], problem_leg=fin["leg_id"],
+                       planned_passage_on=fin["shifted_depart_on"], window_closes_on=None, cause="finance")
+        return base, initial
+    return base, plan_status(inp, pos, base) | {"finance": fin}
 
-    Только для груза, который ещё не отгружен: после выхода судна финансы на проход не влияют.
-    Сдвиг переносится на всю цепочку целиком (допущение: суда и глубины те же).
-    """
+
+def finance_assessment(inp: CalcInput, pos: Position, base: Variant) -> dict | None:
+    """Правило применяется к поставкам до первой известной отгрузки."""
     if inp.finance is None or pos.delivered_t >= inp.shipment.volume_t - 0.5:
         return None
     if any(e.kind == "departed" and e.known_at <= inp.decision_at for e in inp.shipment.events):
@@ -783,33 +770,43 @@ def finance_check(inp: CalcInput, pos: Position, base: Variant) -> dict | None:
         (p.depart_on for p in inp.shipment.plan if p.depart_on), None)
     res = finance_rule.assess(inp.finance, inp.as_of, planned)
     res |= {"impact": [], "reason": "", "leg_id": None, "shifted_depart_on": None, "ready_by": None}
-    if res["status"] == "ok":
-        return res
+    return res
+
+
+def finance_impact(inp: CalcInput, res: dict, original: Variant, adjusted: Variant) -> None:
+    planned = res["planned_depart_on"]
     issues = "; ".join(
         i["label"] + (f", ожидается {fmt_day(i['expected_on'])}" if i["expected_on"] else ", срок неизвестен")
         for i in res["issues"])
     if res["status"] == "blocked":
         res["impact"].append("Дата готовности груза к отгрузке неизвестна")
         res["reason"] = f"Финансы: {issues}. Отгрузка не может быть запланирована"
-        return res
+        return
     shift = res["shift_days"]
     if shift <= 0:
         res["reason"] = f"Финансы: {issues}. На плановую отгрузку не влияет"
-        return res
+        return
     res["shifted_depart_on"] = (planned + timedelta(days=shift)) if planned else None
-    completion = base.completion()
+    completion = original.completion()
     if completion and planned:
         # Самая поздняя готовность груза, при которой цепочка ещё успевает к сроку.
         res["ready_by"] = planned + timedelta(days=(inp.shipment.due_on - completion).days)
-    if completion and completion + timedelta(days=shift) > inp.shipment.due_on:
+    arrival = adjusted.completion()
+    if arrival and arrival > inp.shipment.due_on:
         res["impact"].append(
-            f"груз придёт около {fmt_day(completion + timedelta(days=shift))}, позже срока {fmt_day(inp.shipment.due_on)}")
-    for lp in base.lots:
-        for st in lp.chain.steps:
+            f"груз придёт около {fmt_day(arrival)}, позже срока {fmt_day(inp.shipment.due_on)}")
+    if original.status == "ok" and adjusted.status != "ok" and adjusted.problem():
+        problem = adjusted.problem()
+        res["impact"].append(problem.reason)
+        res["leg_id"] = problem.leg_id
+    for before, after in zip(original.lots, adjusted.lots):
+        for st, actual in zip(before.chain.steps, after.chain.steps):
             leg = inp.legs[st.leg_id]
             if leg.mode != "river" or st.depart_on is None:
                 continue
-            moved = st.depart_on + timedelta(days=shift)
+            moved = actual.depart_on
+            if moved is None:
+                continue
             if leg.open_to and moved > leg.open_to:
                 res["impact"].append(f"выход на «{leg.name}» {fmt_day(moved)} — после закрытия навигации {fmt_day(leg.open_to)}")
                 res["leg_id"] = res["leg_id"] or leg.id
@@ -828,7 +825,7 @@ def finance_check(inp: CalcInput, pos: Position, base: Variant) -> dict | None:
     res["reason"] = f"Финансы: {issues}. Отгрузка сдвигается на {shift} сут: {tail}"
     if res["impact"] and res["ready_by"]:
         res["reason"] += f". Чтобы успеть к сроку, груз должен быть готов к отгрузке не позже {fmt_day(res['ready_by'])}"
-    return res
+    return
 
 
 def plan_status(inp: CalcInput, pos: Position, base: Variant) -> dict:
@@ -910,8 +907,7 @@ def build_base(inp: CalcInput, sim: Sim, pos: Position) -> Variant:
 def calculate(inp: CalcInput) -> dict:
     sim_pos = reconstruct(inp)
     sim = Sim(inp, sim_pos)
-    base = build_base(inp, sim, sim_pos)
-    status = describe_status(inp, sim_pos, base)
+    base, status = prepare_plan(inp, sim, sim_pos)
     delivered = sim_pos.delivered_t
     variants: list[Variant] = [base]
     rejected: list[dict] = []
@@ -968,8 +964,8 @@ def calculate(inp: CalcInput) -> dict:
         known = [v for v in alts if v["cost_rub"] is not None]
         if known:
             cheapest = min(known, key=lambda v: v["cost_rub"])
-            if cheapest["id"] != earliest["id"]:
-                diff = (earliest["cost_rub"] or 0) - cheapest["cost_rub"]
+            if earliest["cost_rub"] is not None and earliest["cost_rub"] > cheapest["cost_rub"]:
+                diff = earliest["cost_rub"] - cheapest["cost_rub"]
                 tradeoff = (
                     f"«{earliest['title']}» быстрее, но дороже на {diff / 1e6:.1f} млн ₽, чем «{cheapest['title']}»"
                 )
@@ -1111,8 +1107,7 @@ def evaluate_status(inp: CalcInput) -> dict:
     """Быстрая оценка статуса для списка поставок: только исходный план."""
     pos = reconstruct(inp)
     sim = Sim(inp, pos)
-    base = build_base(inp, sim, pos)
-    status = describe_status(inp, pos, base)
+    base, status = prepare_plan(inp, sim, pos)
     completion = base.completion()
     return {
         "status": status,

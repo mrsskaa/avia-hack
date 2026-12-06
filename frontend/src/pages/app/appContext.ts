@@ -19,6 +19,7 @@ export type SortKey =
 export type Async = 'idle' | 'loading' | 'ok' | 'error'
 
 export interface SavedScenario {
+  canDelete?: boolean
   id: string
   s: string
   v: string

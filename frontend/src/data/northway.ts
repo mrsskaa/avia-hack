@@ -24,6 +24,7 @@ export interface Shipment {
   fc: string
   st: Status
   pos?: [number, number]
+  statusCause?: 'finance'
   prob?: SegKey
   win?: string
   reason?: string

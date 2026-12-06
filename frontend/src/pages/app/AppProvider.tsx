@@ -64,6 +64,7 @@ const stamp = (iso: string) => {
 }
 
 const fromApi = (x: ApiScenario): SavedScenario => ({
+  canDelete: x.can_delete,
   id: x.id,
   s: x.shipment_id,
   v: x.variant_id,

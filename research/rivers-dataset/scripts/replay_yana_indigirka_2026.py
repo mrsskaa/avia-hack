@@ -48,7 +48,7 @@ REAL_FACTS = [
 
 LOG = {
     "corridor": "Якутск — Лена — море Лаптевых — Яна (Нижнеянск, Усть-Куйга) и Индигирка (Чокурдах)",
-    "assumption_note": "Партии, даты, сроки в пути и тарифы — синтетика демо (ТЗ допускает). Гидрология, модели и итог сезона — реальные.",
+    "assumption_note": "Партии, даты, сроки в пути и тарифы — синтетика демо (ТЗ допускает). Гидрология, модели и итог сезона — реальные. Экономия — разность затрат двух модельных сценариев. База подобрана под итог сезона.",
     "rivers": {
         "yana": {"post": "dzhangky", "name": "Яна", "transit_to_check_days": [10, 14],
                  "plan_t": 148000, "delivered_t": 107000, "catalog_navigation_end": "2026-09-25"},
@@ -122,8 +122,9 @@ def key_dates(rows: list[dict], level_key: str) -> dict:
     peak = max((r for r in rows if r["date"] <= D("2026-07-15")), key=lambda r: r["q"])
     post = [r for r in rows if r["date"] > peak["date"]]
     closure = next(r["date"] for r in post if r["q"] < r["q_nav"])
-    watch = next(r["date"] for r in post if r[level_key] != "normal")
-    alarm = next(r["date"] for r in post if r[level_key] == "alarm")
+    monitoring = [r for r in rows if r["date"] >= D(v(LOG["finance_known_on"]))]
+    watch = next(r["date"] for r in monitoring if r[level_key] != "normal")
+    alarm = next(r["date"] for r in monitoring if r[level_key] == "alarm")
     ice_join = next((r["date"] for r in post if r.get("cause") in ("ice", "water_and_ice")), None)
     return {"peak": peak["date"], "closure": closure, "watch": watch, "alarm": alarm, "ice_joins": ice_join}
 
@@ -153,50 +154,56 @@ def as_is() -> tuple[list[dict], float]:
     return rows, total
 
 
+def funding_plan(sc: dict, use_finance: bool) -> dict:
+    """Решение на 15.07 по известным статусам финансирования, плану и приоритету."""
+    decision = D(v(LOG["finance_known_on"]))
+    pending = sorted((s for s in LOG["shipments"] if s["finance"] != "оплачено"),
+                     key=lambda s: (s["category"], s["planned"], s["id"]))
+    budget = sc["funding_share"] * sum(s["tonnes"] for s in pending) if use_finance else 0
+    plan = {}
+    for s in pending:
+        amount = min(budget, s["tonnes"])
+        budget -= amount
+        if amount:
+            departure = max(D(s["planned"]), decision + timedelta(days=v(P["funding_lead_days"])))
+            plan[s["id"]] = (amount * sc["acceptance"], departure)
+    return plan
+
+
 def with_module(sc: dict, dates: dict, use_finance: bool = True) -> tuple[list[dict], float, dict]:
-    """Финансовый блок (15.07) направляет деньги первым партиям под риском; сигнал окна решает судьбу остальных."""
-    fin_day = D(v(LOG["finance_known_on"]))
-    at_risk = [s for s in LOG["shipments"] if not passes(s["river"], D(s["ready"]))]
-    budget = sc["funding_share"] * sum(s["tonnes"] for s in at_risk) if use_finance else 0.0
+    funding = funding_plan(sc, use_finance)
     rows, total, actions = [], 0.0, {}
-    for s in sorted(LOG["shipments"], key=lambda s: (s["category"], s["planned"])):
-        t, ready, planned = s["tonnes"], D(s["ready"]), D(s["planned"])
-        if passes(s["river"], ready):
-            rows.append(s | {"departure": s["ready"], "mode": "река", "funded_t": 0, "cost_rub": round(t * v(T["river"]))})
-            total += t * v(T["river"])
-            continue
-        sig = dates[s["river"]]["watch" if sc["signal"] == "watch" else "alarm"] + timedelta(days=sc["extra_delay_days"])
-        actions[s["river"]] = sig
-        # 1) финансы: оплатить партию раньше → готова к max(план, решение + срок на оплату)
-        new_ready = max(planned, fin_day + timedelta(days=v(P["funding_lead_days"])))
-        alloc = min(t, budget) if passes(s["river"], new_ready) else 0.0
-        budget -= alloc
-        funded = alloc * sc["acceptance"]
-        rest = t - funded
-        cost = funded * (v(T["river"]) + v(T["early_funding_cost"]))
-        # 2) окно: по сигналу агрегатора остаток не отправляют в ловушку, а заранее контрактуют зимник / авиацию.
-        #    Если сигнал пришёл после отгрузки — судно уже ушло, исход как в реальности.
-        acc = sc["acceptance"]
-        if sig > ready:
-            late = "срочная авиация" if s["cargo"] == "Продукты" else "зимник, внепланово (сигнал после отгрузки)"
-            cost += rest * (v(T["avia_emergency"]) if s["cargo"] == "Продукты" else v(T["river"]) + v(T["winter_road_extra_unplanned"]))
-            mode = f"река после ранней оплаты ({round(funded)} т) + {late}" if funded else late
-            rows.append(s | {"departure": str(new_ready) if funded else None, "mode": mode, "funded_t": round(funded),
-                             "decision_day": str(sig), "cost_rub": round(cost)})
-            total += cost
-            continue
-        if s["cargo"] == "Продукты":
-            cost += rest * (acc * v(T["avia_contracted"]) + (1 - acc) * v(T["avia_emergency"]))
-            mode = "авиация по контракту"
-        else:
-            cost += rest * (v(T["river"]) + acc * v(T["winter_road_extra_planned"]) + (1 - acc) * v(T["winter_road_extra_unplanned"]))
-            mode = "зимник по плану"
-        if funded:
-            mode = f"река после ранней оплаты ({round(funded)} т) + {mode}" if rest > 0.5 else "река после ранней оплаты"
-        rows.append(s | {"departure": str(new_ready) if funded else None, "mode": mode, "funded_t": round(funded),
-                         "decision_day": str(sig), "cost_rub": round(cost)})
+    for s in LOG["shipments"]:
+        t, ready = s["tonnes"], D(s["ready"])
+        funded, early = funding.get(s["id"], (0, None))
+        sig = dates[s["river"]][sc["signal"]] + timedelta(days=sc["extra_delay_days"])
+        # На дату сигнала уже известно, состоялась ли обычная отгрузка. Остаток можно перевести на резерв.
+        reserve = (t - funded) * sc["acceptance"] if ready >= sig else 0
+        regular = t - funded - reserve
+        if reserve:
+            actions[s["river"]] = str(sig)
+        # Только оценка исхода уже выбранных действий использует фактическую гидрологию.
+        early_passed = funded if funded and passes(s["river"], early) else 0
+        regular_passed = regular if regular and passes(s["river"], ready) else 0
+        by_river = early_passed + regular_passed
+        failed = t - reserve - by_river
+        food = s["cargo"] == "Продукты"
+        planned_rate = v(T["avia_contracted"]) if food else v(T["river"]) + v(T["winter_road_extra_planned"])
+        emergency_rate = v(T["avia_emergency"]) if food else v(T["river"]) + v(T["winter_road_extra_unplanned"])
+        cost = by_river * v(T["river"]) + funded * v(T["early_funding_cost"]) + reserve * planned_rate + failed * emergency_rate
+        modes = []
+        if by_river:
+            modes.append("река")
+        if reserve:
+            modes.append("авиация по контракту" if food else "зимник по плану")
+        if failed:
+            modes.append("срочная авиация" if food else "внеплановый зимник")
+        rows.append(s | {"departure": str(early) if funded else (str(ready) if regular else None),
+                         "mode": " + ".join(modes), "funded_t": round(funded), "reserved_t": round(reserve),
+                         "by_river_t": round(by_river), "emergency_t": round(failed),
+                         "decision_day": str(sig) if reserve else None, "cost_rub": round(cost)})
         total += cost
-    return rows, total, {k: str(x) for k, x in actions.items()}
+    return rows, total, actions
 
 
 def main() -> None:
@@ -236,7 +243,7 @@ def main() -> None:
     for name, sc in LOG["scenarios"].items():
         rows, total, act = with_module(sc, dates)
         saved = base_total - total
-        river_t = sum(r["funded_t"] for r in rows) + sum(r["tonnes"] for r in rows if r["mode"] == "река")
+        river_t = sum(r["by_river_t"] for r in rows)
         plan_t = sum(r["tonnes"] for r in rows)
         result["scenarios"][name] = {"label": sc["label"], "decision_days": act, "finance_day": v(LOG["finance_known_on"]),
                                      "total_rub": round(total), "saved_rub": round(saved), "saved_share": round(saved / base_total, 3),

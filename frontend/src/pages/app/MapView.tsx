@@ -44,7 +44,8 @@ export function MapView() {
     id: string | null
     size: 'compact' | 'collapsed' | 'expanded'
   }>({ id: null, size: 'compact' })
-  const detailSize = detail.id === sel ? detail.size : 'compact'
+  if (detail.id !== sel) setDetail({ id: sel, size: 'compact' })
+  const detailSize = detail.size
 
   const drag = useRef<{ y: number; height: number; available: number } | null>(
     null,

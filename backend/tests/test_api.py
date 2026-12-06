@@ -144,3 +144,27 @@ def test_parallel_calculations_create_one_result(client):
         responses = list(pool.map(request_calculation, range(4)))
     assert sorted(r.status_code for r in responses) == [200, 200, 200, 201]
     assert len({r.json()["id"] for r in responses}) == 1
+
+
+def test_scenario_delete_is_scoped_to_creator_and_old_saves_are_readable(client):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app.operations.models import scenarios
+
+    calc = client.post("/api/v1/calculations", json={"shipment_id": "NH-014", "as_of": "2026-08-05"}).json()
+    body = {"calculation_id": calc["id"], "variant_id": calc["variants"][1]["id"]}
+    mine = client.post("/api/v1/scenarios", json=body).json()
+    assert mine["can_delete"]
+    with TestClient(app) as colleague:
+        listed = {r["id"]: r for r in colleague.get("/api/v1/scenarios").json()}
+        assert not listed[mine["id"]]["can_delete"]
+        assert colleague.delete("/api/v1/scenarios/" + mine["id"]).status_code == 404
+        own = colleague.post("/api/v1/scenarios", json=body).json()
+        assert own["id"] != mine["id"] and own["can_delete"]
+        assert colleague.delete("/api/v1/scenarios/" + own["id"]).status_code == 204
+
+    # Legacy rows have no verified browser owner.
+    with create_engine(Settings().database_url.set(database=TEST_DB)).begin() as conn:
+        conn.execute(scenarios.update().where(scenarios.c.id == mine["id"]).values(owner_hash=None))
+    assert not next(r for r in client.get("/api/v1/scenarios").json() if r["id"] == mine["id"])["can_delete"]
+    assert client.delete("/api/v1/scenarios/" + mine["id"]).status_code == 404

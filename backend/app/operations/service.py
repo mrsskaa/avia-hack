@@ -94,6 +94,7 @@ def summary(ctx: CorridorContext, shipment_id: str, as_of: date, detail: bool = 
         "due_on": s.due_on,
         "status": st["status"],
         "status_reason": st["reason"],
+        "status_cause": st.get("cause"),
         "finance": st.get("finance"),
         "completion_on": ev["completion_on"],
         "problem_leg_id": st["problem_leg"],

@@ -182,5 +182,6 @@ scenarios = sa.Table(
     sa.ForeignKeyConstraint(
         ["calculation_id", "variant_id"], [calculation_variants.c.calculation_id, calculation_variants.c.id]
     ),
-    sa.UniqueConstraint("calculation_id", "variant_id", name="uq_scenarios_calculation_variant"),
+    sa.Column("owner_hash", sa.String(64)),
+    sa.UniqueConstraint("owner_hash", "calculation_id", "variant_id", name="uq_scenarios_owner_variant"),
 )

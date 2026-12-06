@@ -79,6 +79,7 @@ export function toShipment(
     due: s.due_on,
     fc: forecastText(s),
     st: s.status,
+    statusCause: s.status_cause ?? undefined,
     prob: s.problem_leg_id ?? undefined,
     win,
     windowCloses: s.window_closes_on,

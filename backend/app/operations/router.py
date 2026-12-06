@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 import uuid
 from collections.abc import Iterator
 from datetime import date
@@ -125,17 +127,33 @@ def get_calculation(calculation_id: str, conn: Db):
     return service.calculation_out(conn, row)
 
 
-def _scenario_out(conn: Connection, row) -> dict:
+_OWNER_COOKIE = "northway_scenario_owner"
+
+
+def _owner(request: Request, response: Response | None = None) -> str | None:
+    token = request.cookies.get(_OWNER_COOKIE)
+    if not token or len(token) != 64 or any(c not in "0123456789abcdef" for c in token):
+        if response is None:
+            return None
+        token = secrets.token_hex(32)
+        response.set_cookie(_OWNER_COOKIE, token, max_age=31536000, path="/api/v1/scenarios",
+                            httponly=True, samesite="strict", secure=request.url.scheme == "https")
+    return hashlib.sha256(token.encode("ascii")).hexdigest()
+
+
+def _scenario_out(conn: Connection, row, owner: str) -> dict:
     as_of = conn.execute(select(calculations.c.as_of).where(calculations.c.id == row["calculation_id"])).scalar_one()
-    return service.scenario_row_out(row, as_of)
+    return service.scenario_row_out(row, as_of) | {"can_delete": row["owner_hash"] == owner}
 
 
 @router.get("/scenarios", response_model=list[ScenarioOut], tags=["scenarios"])
-def list_scenarios(conn: Db, shipment_id: str | None = None):
+def list_scenarios(conn: Db, request: Request, response: Response, shipment_id: str | None = None):
+    owner = _owner(request, response)
+    response.headers["Cache-Control"] = "private, no-store"
     stmt = select(scenarios).order_by(scenarios.c.created_at.desc(), scenarios.c.id)
     if shipment_id:
         stmt = stmt.where(scenarios.c.shipment_id == shipment_id)
-    return [_scenario_out(conn, r) for r in conn.execute(stmt).mappings().all()]
+    return [_scenario_out(conn, r, owner) for r in conn.execute(stmt).mappings().all()]
 
 
 @router.post(
@@ -145,7 +163,7 @@ def list_scenarios(conn: Db, shipment_id: str | None = None):
     tags=["scenarios"],
     responses={200: {"model": ScenarioOut, "description": "Такой сценарий уже сохранён"}, 404: {"model": ErrorResponse}, 422: {"model": ErrorResponse}},
 )
-def create_scenario(body: ScenarioCreate, conn: Db, response: Response):
+def create_scenario(body: ScenarioCreate, conn: Db, request: Request, response: Response):
     """Сохраняет вариант расчёта. Не отправляет распоряжений и не меняет план. Повторное нажатие не создаёт дубликат."""
     calc = conn.execute(select(calculations).where(calculations.c.id == body.calculation_id)).mappings().one_or_none()
     if calc is None:
@@ -159,29 +177,36 @@ def create_scenario(body: ScenarioCreate, conn: Db, response: Response):
         raise HTTPException(422, "Variant does not belong to this calculation")
     if variant["is_base"]:
         raise HTTPException(422, "The base plan cannot be saved as a scenario")
+    owner = _owner(request, response)
     inserted = conn.execute(
         insert(scenarios)
         .values(
             id=str(uuid.uuid4()),
+            owner_hash=owner,
             calculation_id=body.calculation_id,
             variant_id=body.variant_id,
             shipment_id=calc["shipment_id"],
             name=f"{calc['shipment_id']} · {variant['title']}",
         )
-        .on_conflict_do_nothing(constraint="uq_scenarios_calculation_variant")
+        .on_conflict_do_nothing(constraint="uq_scenarios_owner_variant")
         .returning(scenarios.c.id)
     ).first()
     if not inserted:
         response.status_code = 200
     row = conn.execute(
-        select(scenarios).where(scenarios.c.calculation_id == body.calculation_id, scenarios.c.variant_id == body.variant_id)
+        select(scenarios).where(scenarios.c.owner_hash == owner, scenarios.c.calculation_id == body.calculation_id,
+                                scenarios.c.variant_id == body.variant_id)
     ).mappings().one()
-    return _scenario_out(conn, row)
+    return _scenario_out(conn, row, owner)
 
 
 @router.delete("/scenarios/{scenario_id}", status_code=204, tags=["scenarios"], responses={404: {"model": ErrorResponse}})
-def delete_scenario(scenario_id: str, conn: Db):
-    deleted = conn.execute(delete(scenarios).where(scenarios.c.id == scenario_id).returning(scenarios.c.id)).first()
+def delete_scenario(scenario_id: str, conn: Db, request: Request):
+    owner = _owner(request)
+    if owner is None:
+        raise HTTPException(404, "Scenario not found")
+    deleted = conn.execute(delete(scenarios).where(scenarios.c.id == scenario_id, scenarios.c.owner_hash == owner)
+                           .returning(scenarios.c.id)).first()
     if not deleted:
         raise HTTPException(404, "Scenario not found")
     return Response(status_code=204)

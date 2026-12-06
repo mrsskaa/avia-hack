@@ -65,6 +65,7 @@ export interface ApiShipment {
   due_on: string
   status: ApiStatus
   status_reason: string
+  status_cause?: 'finance' | null
   completion_on: string | null
   problem_leg_id: string | null
   window_closes_on: string | null
@@ -204,6 +205,7 @@ export interface ApiCalculation {
 }
 
 export interface ApiScenario {
+  can_delete: boolean
   id: string
   calculation_id: string
   variant_id: string
