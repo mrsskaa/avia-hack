@@ -99,9 +99,9 @@
       "label": "Базовый: диспетчер действует по сигналу «внимание»",
       "action_day": "2026-06-29",
       "lead_days_to_closure": 28,
-      "total_rub": 106350000,
-      "saved_rub": 186750000,
-      "saved_share": 0.637,
+      "total_rub": 146250000,
+      "saved_rub": 146850000,
+      "saved_share": 0.501,
       "rows": [
         {
           "id": "TU-01",
@@ -170,10 +170,10 @@
           "tonnes": 380,
           "planned_departure": "2026-08-10",
           "assumption": true,
-          "mode": "река раньше срока + авиация по контракту",
-          "moved_t": 380,
-          "new_departure": "2026-08-04",
-          "cost_rub": 9120000
+          "mode": "авиация по контракту",
+          "moved_t": 0,
+          "new_departure": null,
+          "cost_rub": 53200000
         },
         {
           "id": "TU-06",
@@ -183,9 +183,9 @@
           "planned_departure": "2026-07-30",
           "assumption": true,
           "mode": "река раньше срока + зимник по плану",
-          "moved_t": 150,
+          "moved_t": 530,
           "new_departure": "2026-07-09",
-          "cost_rub": 29850000
+          "cost_rub": 25670000
         },
         {
           "id": "TU-07",
@@ -205,9 +205,9 @@
       "label": "Осторожный: действует только по «тревоге», на неделю позже, флот и исполнение ограничены",
       "action_day": "2026-07-09",
       "lead_days_to_closure": 18,
-      "total_rub": 181143750,
-      "saved_rub": 111956250,
-      "saved_share": 0.382,
+      "total_rub": 186224438,
+      "saved_rub": 106875562,
+      "saved_share": 0.365,
       "rows": [
         {
           "id": "TU-01",
@@ -276,10 +276,10 @@
           "tonnes": 380,
           "planned_departure": "2026-08-10",
           "assumption": true,
-          "mode": "река раньше срока + авиация по контракту",
-          "moved_t": 43,
-          "new_departure": "2026-08-04",
-          "cost_rub": 54294750
+          "mode": "авиация по контракту",
+          "moved_t": 0,
+          "new_departure": null,
+          "cost_rub": 60040000
         },
         {
           "id": "TU-06",
@@ -288,10 +288,10 @@
           "tonnes": 900,
           "planned_departure": "2026-07-30",
           "assumption": true,
-          "mode": "зимник по плану",
-          "moved_t": 0,
-          "new_departure": null,
-          "cost_rub": 35550000
+          "mode": "река раньше срока + зимник по плану",
+          "moved_t": 43,
+          "new_departure": "2026-07-14",
+          "cost_rub": 34885438
         },
         {
           "id": "TU-07",
@@ -312,20 +312,20 @@
     {
       "avia_emergency": 120000,
       "as_is_rub": 215100000,
-      "saved_base": 108750000,
-      "saved_cautious": 66543750
+      "saved_base": 90130000,
+      "saved_cautious": 64172762
     },
     {
       "avia_emergency": 200000,
       "as_is_rub": 293100000,
-      "saved_base": 186750000,
-      "saved_cautious": 111956250
+      "saved_base": 146850000,
+      "saved_cautious": 106875562
     },
     {
       "avia_emergency": 280000,
       "as_is_rub": 371100000,
-      "saved_base": 264750000,
-      "saved_cautious": 157368750
+      "saved_base": 203570000,
+      "saved_cautious": 149578362
     }
   ]
 }

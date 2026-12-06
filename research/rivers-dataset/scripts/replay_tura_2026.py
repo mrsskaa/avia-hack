@@ -117,7 +117,8 @@ def with_module(sc: dict):
             rows.append({**s, "mode": "река (по плану)", "moved_t": 0, "new_departure": None, "cost_rub": round(t * v(T["river"]))})
             total += t * v(T["river"]); continue
         earliest = max(ready, dep - pd.Timedelta(days=v(P["max_advance_days"])))
-        new_dep = next((d for d in pd.date_range(earliest, dep) if passes(d)), None)
+        # Без подглядывания: будущий расход неизвестен, поэтому берём первую доступную дату и не перебираем более поздние.
+        new_dep = earliest if passes(earliest) else None
         take = min(t, flex) if new_dep is not None else 0.0
         flex -= take
         moved = take * sc["acceptance"]
